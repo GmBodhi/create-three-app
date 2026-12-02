@@ -222,6 +222,7 @@ async function init() {
   }).toInspector("SSR");
 
   const ssrTexture = ssrNode.getTextureNode();
+  const ssrHitDistance = ssrNode.getHitDistanceNode();
 
   // denoise
 
@@ -235,6 +236,7 @@ async function init() {
       mode: "specular",
       accumulate: false,
       normalDecode: normalDecode,
+      hitDistance: ssrHitDistance,
     }
   );
   temporalReprojectNode.maxFrames.value = 16;
@@ -244,6 +246,7 @@ async function init() {
     depth: scenePassDepth,
     normal: sceneNormal,
     raw: ssrNode,
+    hitDistance: ssrHitDistance,
     metalRoughness: sceneMetalRough,
     mode: "specular",
     accumulate: true,
@@ -289,10 +292,13 @@ async function init() {
       case "SSR DN":
         outputNode = vec4(denoiseNode.rgb, 1);
         break;
+      case "Coverage":
+        outputNode = vec4(ssrTexture.aaa, 1);
+        break;
     }
 
     renderPipeline.outputNode = outputNode;
-    renderPipeline.outputColorTransform = true;
+    renderPipeline.outputColorTransform = params.output !== "Coverage";
     renderPipeline.needsUpdate = true;
   }
 
@@ -309,7 +315,7 @@ async function init() {
 
   const displayGui = renderer.inspector.createParameters("Display");
   displayGui
-    .add(params, "output", ["Beauty", "SSR", "SSR DN"])
+    .add(params, "output", ["Beauty", "SSR", "SSR DN", "Coverage"])
     .name("Output")
     .onChange(updateOutput);
   displayGui.add(params, "traa").name("TRAA").onChange(updateOutput);

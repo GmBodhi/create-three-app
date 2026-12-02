@@ -222,10 +222,14 @@ async function init() {
       case "SSR DN":
         view = vec4(blurred.rgb, 1);
         break;
+      case "Coverage":
+        view = vec4(raw.aaa, 1);
+        break;
     }
 
     renderPipeline.outputNode = params.enabled ? view : beautyPass;
-    renderPipeline.outputColorTransform = true;
+    renderPipeline.outputColorTransform =
+      !params.enabled || params.output !== "Coverage";
     renderPipeline.needsUpdate = true;
   }
 
@@ -239,7 +243,7 @@ async function init() {
 
   const displayGui = renderer.inspector.createParameters("Display");
   displayGui
-    .add(params, "output", ["Beauty", "SSR", "SSR DN"])
+    .add(params, "output", ["Beauty", "SSR", "SSR DN", "Coverage"])
     .name("Output")
     .info(
       "DN means denoise; this mirror example uses spatial blur rather than stochastic denoising."

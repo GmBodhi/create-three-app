@@ -276,6 +276,8 @@ async function init() {
     binaryRefine: params.ssr.binaryRefine,
   }).toInspector("SSR");
 
+  const ssrHitDistance = ssrNode.getHitDistanceNode();
+
   temporalReprojectNode = temporalReproject(
     ssrNode,
     scenePassDepth,
@@ -286,6 +288,7 @@ async function init() {
       mode: "specular",
       accumulate: false,
       normalDecode: normalDecode,
+      hitDistance: ssrHitDistance,
     }
   );
   temporalReprojectNode.toInspector("Temporal Reproject");
@@ -294,11 +297,11 @@ async function init() {
     depth: scenePassDepth,
     normal: sceneNormal,
     raw: ssrNode,
+    hitDistance: ssrHitDistance,
     metalRoughness: scenePassMetalRough,
     mode: "specular",
     accumulate: true,
   });
-  denoiseNode.alphaSource = "raylength"; // SSR alpha channel contains ray length
   denoiseNode.toInspector("Denoise");
   // feed the denoised result + velocity back into SSR for multi-bounce reflections
   ssrNode.setHistory(denoiseNode, scenePassVelocity);
@@ -361,6 +364,7 @@ async function init() {
     "Compare (Denoise)": OUTPUT_COMPARE_DENOISE,
     "Compare (Reflections)": OUTPUT_COMPARE_SSR,
     "Ray Length": 7,
+    Coverage: 5,
     "Accumulation Speed (Alpha)": 6,
   };
 
@@ -588,8 +592,11 @@ function updateOutputNode() {
       node = vec4(denoiseNode.aaa, 1);
       break; // Accumulation Speed (Alpha)
     case 7:
-      node = vec4(ssrNode.aaa, 1);
+      node = vec4(ssrNode.getHitDistanceNode().rrr, 1);
       break; // Ray Length
+    case 5:
+      node = vec4(ssrNode.aaa, 1);
+      break; // Coverage
     case OUTPUT_COMPARE_DENOISE:
       node = buildCompareNode(
         applyGrading(vec4(denoiseNode.rgb, 1)),
