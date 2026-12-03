@@ -3,6 +3,7 @@ import "./style.css"; // For webpack support
 import * as THREE from "three/webgpu";
 
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
@@ -56,6 +57,10 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   await renderer.init();

@@ -7,6 +7,7 @@ import { SPLATLoader } from "three/addons/loaders/SPLATLoader.js";
 import { SPZLoader } from "three/addons/loaders/SPZLoader.js";
 import { GaussianSplat } from "three/addons/objects/GaussianSplat.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 
 let camera, scene, renderer, controls, splats, splatRoot, hitMarker;
 ColorManagement.workingColorSpace = SRGBColorSpace;
@@ -102,6 +103,10 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setAnimationLoop(animate);
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   await renderer.init();

@@ -6,6 +6,7 @@ import { SunLight } from "three/addons/lights/SunLight.js";
 import { SunLightNode } from "three/addons/lights/SunLightNode.js";
 import { FirstPersonControls } from "three/addons/controls/FirstPersonControls.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SkyMesh } from "three/addons/objects/SkyMesh.js";
 import { LightProbeGrid } from "three/addons/lighting/LightProbeGrid.js";
@@ -86,6 +87,10 @@ async function init() {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   // the clusters of the objects are culled and drawn on the GPU, also in the cubemap captures of the probes
@@ -102,18 +107,7 @@ async function init() {
   controls.movementSpeed = 2.0;
   controls.lookSpeed = 0.2;
 
-  const progressBar = document.getElementById("progressBar");
-
-  const manager = new LoadingManager();
-  manager.onProgress = function (url, loaded, total) {
-    progressBar.value = (loaded / total) * 100;
-  };
-
-  manager.onLoad = function () {
-    progressBar.remove();
-  };
-
-  const loader = new GLTFLoader(manager);
+  const loader = new GLTFLoader();
   const modelURL = await getSponzaModelURL();
   const gltf = await loader.loadAsync(modelURL);
   const model = gltf.scene;

@@ -5,6 +5,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 import { MeshletDrawingPipeline } from "three/addons/pipelines/MeshletDrawingPipeline.js";
 import { VisibilityBufferDrawingPipeline } from "three/addons/pipelines/VisibilityBufferDrawingPipeline.js";
 import WebGPU from "three/addons/capabilities/WebGPU.js";
@@ -48,6 +49,10 @@ async function init() {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
   await renderer.init();
 

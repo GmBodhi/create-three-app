@@ -12,7 +12,8 @@ import {
   unpackRGBToNormal,
   sample,
   screenUV,
-  builtinGIContext,
+  builtinAOContext,
+  builtinIndirectDiffuseContext,
 } from "three/tsl";
 import { vxgi } from "three/addons/lighting/vxgi/VXGINode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
@@ -101,9 +102,9 @@ async function init() {
   // scene pass: AO and indirect irradiance are injected into the materials' lighting
 
   const scenePass = pass(scene, camera).toInspector("Color");
-  const giContext = builtinGIContext(
+  const giContext = builtinAOContext(
     ao.sample(screenUV).r,
-    gi.sample(screenUV).rgb
+    builtinIndirectDiffuseContext(vec4(gi.sample(screenUV).rgb, 0))
   );
   scenePass.contextNode = giContext;
 

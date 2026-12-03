@@ -26,6 +26,7 @@ import {
 } from "three/tsl";
 
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 import { FirstPersonControls } from "three/addons/controls/FirstPersonControls.js";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { SkyMesh } from "three/addons/objects/SkyMesh.js";
@@ -105,6 +106,10 @@ async function init() {
   renderer.toneMappingExposure = 0.13;
   renderer.shadowMap.enabled = true;
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   // the meshlet drawing pipelines draw the towers, the standard drawing pipeline of the renderer draws every object on its own, for comparison

@@ -298,7 +298,7 @@ async function initBitonicSort() {
   setupDomElement(renderer);
   scene.background = new Color(0x313131);
 
-  const bitonicSortModule = new BitonicSort(renderer, currentElementsStorage, {
+  const bitonicSortModule = new BitonicSort(currentElementsStorage, {
     workgroupSize: 64,
   });
 

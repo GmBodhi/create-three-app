@@ -5,6 +5,7 @@ import { texture } from "three/tsl";
 
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { LightMapper } from "three/addons/lighting/LightMapper.js";
 import { denoise } from "three/addons/tsl/display/DenoiseNode.js";
@@ -83,6 +84,10 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   await renderer.init();

@@ -17,6 +17,7 @@ import { MeshletDrawingPipeline } from "three/addons/pipelines/MeshletDrawingPip
 import { VisibilityBufferDrawingPipeline } from "three/addons/pipelines/VisibilityBufferDrawingPipeline.js";
 
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 
 import WebGPU from "three/addons/capabilities/WebGPU.js";
 
@@ -53,6 +54,10 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setAnimationLoop(animate);
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   // the visibility buffer drawing pipeline rasterizes small triangles in a compute shader and large ones in hardware,

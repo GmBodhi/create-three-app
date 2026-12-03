@@ -30,6 +30,7 @@ import { MaterialXLoader } from "three/addons/loaders/MaterialXLoader.js";
 import { createStrictInterfaceValidator } from "three/addons/loaders/materialx/MaterialXInterfaceValidation.js";
 
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 
 const SAMPLE_PATH =
   "https://raw.githubusercontent.com/materialx/MaterialX/main/resources/Materials/Examples/StandardSurface/";
@@ -111,6 +112,10 @@ function init() {
   renderer.toneMapping = LinearToneMapping;
   renderer.toneMappingExposure = 0.5;
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   renderer.setAnimationLoop(render);
   container.appendChild(renderer.domElement);
 
