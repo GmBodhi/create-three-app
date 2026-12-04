@@ -108,6 +108,7 @@ function createGUI() {
       closePathInitialPoint: "models/svg/tests/closePathInitialPoint.svg",
       closePathOpenSubpath: "models/svg/tests/closePathOpenSubpath.svg",
       useHref: "models/svg/tests/useHref.svg",
+      currentColor: "models/svg/tests/currentColor.svg",
     })
     .name("SVG File")
     .onChange(update);

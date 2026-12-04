@@ -4071,6 +4071,16 @@
         "/src"
       ]
     },
+    "webgpu_impostors": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
     "webgpu_instance_mesh": {
       "files": {
         "index.html": "src",
@@ -4702,6 +4712,16 @@
       ]
     },
     "webgpu_meshlets_ibl": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_meshlets_impostors": {
       "files": {
         "index.html": "src",
         "main.js": "src",

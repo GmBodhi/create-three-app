@@ -1,0 +1,61 @@
+<html>
+  <head>
+    <title>three.js webgpu - meshlets impostors</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+    />
+    <meta property="og:title" content="three.js webgpu - meshlets impostors" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://threejs.org/examples/webgpu_meshlets_impostors.html"
+    />
+    <meta
+      property="og:image"
+      content="https://threejs.org/examples/screenshots/webgpu_meshlets_impostors.jpg"
+    />
+    <link rel="icon" href="data:," />
+    <link type="text/css" rel="stylesheet" href="example.css" />
+  </head>
+  <body style="overflow: hidden">
+    <div id="info">
+      <a
+        href="https://threejs.org/"
+        target="_blank"
+        rel="noopener"
+        class="logo-link"
+      ></a>
+      <div class="title-wrapper">
+        <a href="https://threejs.org/" target="_blank" rel="noopener"
+          >three.js</a
+        ><span>Meshlets Impostors</span>
+      </div>
+      <small>
+        A pine forest of
+        <a
+          href="https://github.com/dgreenheck/ez-tree"
+          target="_blank"
+          rel="noopener"
+          >ez-tree</a
+        >
+        on 6 km of hills: cluster levels of detail near the camera, baked
+        impostors far away.<br />
+        <span id="status" role="status"></span><br />
+        <span id="stats"></span>
+      </small>
+    </div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../build/three.webgpu.js",
+          "three/webgpu": "../build/three.webgpu.js",
+          "three/tsl": "../build/three.tsl.js",
+          "three/addons/": "./jsm/",
+          "@dgreenheck/ez-tree": "https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js"
+        }
+      }
+    </script>
+  </body>
+</html>

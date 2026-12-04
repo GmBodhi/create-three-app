@@ -21,7 +21,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
 
 let camera, scene, renderer;
-let boxLeft, boxRight, model, mixer, timer;
+let boxLeft, boxRight, morphLeft, morphRight, model, mixer, timer;
 let renderPipeline;
 let controls;
 
@@ -138,8 +138,35 @@ function init() {
   scene.add(boxRight);
 
   boxLeft = new Mesh(geometry, material);
-  boxLeft.position.set(-3.5, 1.5, -4);
+  boxLeft.position.set(-3.5, 1.5, 4);
   scene.add(boxLeft);
+
+  // morph targets
+
+  const morphGeometry = new BoxGeometry(1.4, 1.4, 1.4, 16, 16, 16);
+  const positionAttribute = morphGeometry.attributes.position;
+  const spherePositions = new Float32Array(positionAttribute.count * 3);
+  const vertex = new Vector3();
+
+  for (let i = 0; i < positionAttribute.count; i++) {
+    vertex
+      .fromBufferAttribute(positionAttribute, i)
+      .setLength(0.9)
+      .toArray(spherePositions, i * 3);
+  }
+
+  morphGeometry.morphAttributes.position = [
+    new Float32BufferAttribute(spherePositions, 3),
+  ];
+
+  morphRight = new Mesh(morphGeometry, material);
+  morphRight.morphTargetInfluences[0] = 0.5;
+  morphRight.position.set(3.5, 1.5, 4);
+  scene.add(morphRight);
+
+  morphLeft = new Mesh(morphGeometry, material);
+  morphLeft.position.set(-3.5, 1.5, -4);
+  scene.add(morphLeft);
 
   // renderer
 
@@ -222,6 +249,10 @@ function animate() {
 
   boxRight.rotation.y += delta * 4 * speed;
   boxLeft.scale.setScalar(1 + Math.sin(timer.getElapsed() * 10 * speed) * 0.2);
+
+  morphRight.rotation.y += delta * 4 * speed;
+  morphLeft.morphTargetInfluences[0] =
+    0.5 + Math.sin(timer.getElapsed() * 10 * speed) * 0.5;
 
   if (model) {
     mixer.update(delta * speed);
