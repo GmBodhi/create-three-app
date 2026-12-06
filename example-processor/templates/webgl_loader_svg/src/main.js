@@ -110,6 +110,8 @@ function createGUI() {
       useHref: "models/svg/tests/useHref.svg",
       currentColor: "models/svg/tests/currentColor.svg",
       shortSegmentJoin: "models/svg/tests/shortSegmentJoin.svg",
+      zeroLengthSubpath: "models/svg/tests/zeroLengthSubpath.svg",
+      zeroSizeShapes: "models/svg/tests/zeroSizeShapes.svg",
     })
     .name("SVG File")
     .onChange(update);

@@ -142,6 +142,8 @@ const playerCollider = new Capsule(new Vector3(), new Vector3(), PLAYER_RADIUS);
 const playerVelocity = new Vector3();
 const playerDirection = new Vector3();
 const keyStates = {};
+const touches = new Map(); // the fingers on the screen: one looks around, two pinch to move
+let pinchDistance = 0;
 let playerOnFloor = false;
 
 // the sky as seen: dimmer than the light it gives, most toward the horizon, so the tone mapping keeps it blue
@@ -186,8 +188,14 @@ const lawnTint = () => {
   );
 };
 
+// phones have no room for the info and the settings, the settings start minimized
+
+const phone = window.matchMedia("(pointer: coarse)").matches;
+
 const status = document.getElementById("status");
 const stats = document.getElementById("stats");
+
+if (phone) document.getElementById("info").remove();
 const timer = new Timer();
 
 let renderer,
@@ -344,13 +352,27 @@ async function init() {
   // the mean density along the ray, exp( - height / mistHeight ) integrated from the camera to the point
 
   const toSky = normalize(positionWorld.sub(cameraPosition));
+
+  // below the horizon the sky on the horizon in the same azimuth ( the elevation stays 0.03, it does not climb to
+  // the zenith as the ray goes down ). Straight down has no azimuth: the steep rays take the whole sky, blurred
+
+  const horizontalLength = max(length(vec2(toSky.x, toSky.z)), 0.001);
   const horizonDirection = normalize(
-    vec3(toSky.x, max(toSky.y, 0.03), toSky.z)
+    vec3(toSky.x, max(toSky.y, horizontalLength.mul(0.03)), toSky.z)
   );
+  const horizonSky = pmremTexture(
+    environmentTarget.texture,
+    horizonDirection,
+    float(0.08)
+  );
+  const wholeSky = pmremTexture(
+    environmentTarget.texture,
+    vec3(0, 1, 0),
+    float(1)
+  );
+  const airSky = mix(horizonSky, wholeSky, smoothstep(-0.4, -0.9, toSky.y));
   const air = saturation(
-    pmremTexture(environmentTarget.texture, horizonDirection, float(0.08)).mul(
-      skyDimming(horizonDirection)
-    ),
+    airSky.mul(skyDimming(vec3(0, max(toSky.y, 0.03), 0))),
     skySaturation
   );
 
@@ -450,6 +472,7 @@ async function init() {
 
   // the controls of games_fps: a click locks the pointer, the mouse looks, WASD or the arrows move, shift is
   // faster. Floating by default, space and C go up and down; ?walk=1 or the Walk option: walking, space jumps.
+  // On touch screens a finger looks around, a pinch moves forward and back.
   // The camera starts 70 m above the meadow, looking down over the groves toward the hills, the sun ahead and to
   // the right ( the shadows come toward the camera )
 
@@ -1979,6 +2002,8 @@ function createGUI() {
   ];
   const gui = renderer.inspector.createParameters("Settings");
 
+  if (phone) gui.close();
+
   gui
     .add(parameters, "pipeline", Object.keys(pipelines))
     .name("Pipeline")
@@ -2242,9 +2267,61 @@ function initControls() {
     (event) => (keyStates[event.code] = false)
   );
 
-  renderer.domElement.addEventListener("mousedown", () =>
-    renderer.domElement.requestPointerLock()
-  );
+  renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse") {
+      renderer.domElement.requestPointerLock();
+      return;
+    }
+
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (touches.size === 2) pinchDistance = getPinchDistance();
+
+    renderer.domElement.setPointerCapture(event.pointerId);
+  });
+
+  renderer.domElement.addEventListener("pointermove", (event) => {
+    const touch = touches.get(event.pointerId);
+
+    if (touch === undefined) return;
+
+    if (touches.size === 1) {
+      camera.rotation.y -= (event.clientX - touch.x) / 250;
+      camera.rotation.x = MathUtils.clamp(
+        camera.rotation.x - (event.clientY - touch.y) / 250,
+        -Math.PI / 2,
+        Math.PI / 2
+      );
+    }
+
+    touch.x = event.clientX;
+    touch.y = event.clientY;
+
+    if (touches.size === 2) {
+      // spreading the fingers pushes forward, pinching them pushes back: a push of 2 m/s per pixel floating,
+      // 0.3 walking, the damping of updatePlayer() turns it into a glide
+
+      const spread = getPinchDistance();
+
+      playerVelocity.add(
+        getForwardVector().multiplyScalar(
+          (spread - pinchDistance) * (parameters.walk ? 0.3 : 2)
+        )
+      );
+
+      pinchDistance = spread;
+    }
+  });
+
+  const onPointerUp = (event) => {
+    touches.delete(event.pointerId);
+
+    if (touches.size === 2) pinchDistance = getPinchDistance();
+  };
+
+  renderer.domElement.addEventListener("pointerup", onPointerUp);
+  renderer.domElement.addEventListener("pointercancel", onPointerUp);
+  renderer.domElement.style.touchAction = "none";
 
   document.body.addEventListener("mousemove", (event) => {
     if (document.pointerLockElement !== renderer.domElement) return;
@@ -2256,6 +2333,12 @@ function initControls() {
       Math.PI / 2
     );
   });
+}
+
+function getPinchDistance() {
+  const [a, b] = touches.values();
+
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 function getForwardVector() {
