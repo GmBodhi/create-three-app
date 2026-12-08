@@ -112,6 +112,7 @@ function createGUI() {
       shortSegmentJoin: "models/svg/tests/shortSegmentJoin.svg",
       zeroLengthSubpath: "models/svg/tests/zeroLengthSubpath.svg",
       zeroSizeShapes: "models/svg/tests/zeroSizeShapes.svg",
+      mixed: "models/svg/tests/mixed.svg",
     })
     .name("SVG File")
     .onChange(update);

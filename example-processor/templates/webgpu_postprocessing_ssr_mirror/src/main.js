@@ -7,7 +7,6 @@ import {
   normalView,
   metalness,
   roughness,
-  specularColorBlended,
   velocity,
   velocityViewZ,
   screenUV,
@@ -21,8 +20,8 @@ import {
   vec4,
   uniform,
   mix,
-  passTexture,
   colorSpaceToWorking,
+  builtinIndirectSpecularContext,
 } from "three/tsl";
 import { ssr } from "three/addons/tsl/display/SSRNode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
@@ -76,10 +75,6 @@ async function init() {
 
     model.traverse(function (object) {
       if (object.material) {
-        if (object.material.name === "Lense_Casing") {
-          object.material.transparent = true;
-        }
-
         // Avoid overdrawing
         object.material.side = FrontSide;
       }
@@ -125,16 +120,16 @@ async function init() {
 
   renderPipeline = new RenderPipeline(renderer);
 
-  // The execution order for this pipeline is: Pre-Pass -> SSR -> Beauty -> Combine -> SMAA
+  // The execution order for this pipeline is: Pre-Pass -> SSR -> Beauty -> SMAA
 
   // Pre-pass: Provides the data SSR needs
 
   const prePass = pass(scene, camera);
+  prePass.transparent = false;
   prePass.setMRT(
     mrt({
       normal: packNormalToOctahedral(normalView),
       metalrough: vec2(metalness, roughness), // pack metalness and roughness into a single attachment
-      specular: specularColorBlended, // the material's F0, tints reflections on metals
       velocity: vec3(velocity, velocityViewZ),
     })
   );
@@ -155,9 +150,6 @@ async function init() {
   const prePassMetalRough = prePass
     .getTextureNode("metalrough")
     .toInspector("Metalness-Roughness");
-  const prePassSpecular = prePass
-    .getTextureNode("specular")
-    .toInspector("Specular");
 
   const normalTexture = prePass.getTexture("normal");
   normalTexture.format = RGFormat;
@@ -166,8 +158,6 @@ async function init() {
   const metalRoughTexture = prePass.getTexture("metalrough");
   metalRoughTexture.type = UnsignedByteType; // optimize bandwidth
   metalRoughTexture.format = RGFormat;
-
-  prePass.getTexture("specular").type = UnsignedByteType;
 
   const sceneNormal = sample((uv) => {
     return unpackOctahedralToNormal(prePassNormal.sample(uv).rg);
@@ -189,25 +179,28 @@ async function init() {
     {
       camera,
       metalnessNode: prePassMetalRough.r,
-      roughnessNode: prePassMetalRough.g,
-      specularNode: prePassSpecular,
       binaryRefine: params.binaryRefine,
+      radiance: true,
     }
   ).toInspector("SSR");
 
-  const raw = passTexture(reflection, reflection.getRenderTarget().texture);
-  const blurred = reflection.getTextureNode();
+  const raw = reflection.getTextureNode();
+  const blurred = reflection.getBlurredTextureNode(prePassMetalRough.g); // debug view, blurred by the pre-pass roughness
   const blurEnabled = uniform(1);
 
-  // Combine (the reflection must come first, otherwise the beauty pass is executed before SSR)
+  // The materials shade the reflection with their BRDF, blurred by their own roughness, and fill the remaining coverage with the environment
 
-  const combined = mix(raw.rgb, blurred.rgb, blurEnabled).add(
-    beautyPassColor.rgb
+  const ssrContext = builtinIndirectSpecularContext(
+    mix(
+      raw.sample(screenUV),
+      reflection.getBlurredTextureNode(roughness).sample(screenUV),
+      blurEnabled
+    )
   );
 
   // SMAA
 
-  const spatialAA = smaa(vec4(combined, 1));
+  const spatialAA = smaa(beautyPassColor);
 
   function updateOutput() {
     let view;
@@ -226,6 +219,9 @@ async function init() {
         view = vec4(raw.aaa, 1);
         break;
     }
+
+    beautyPass.contextNode = params.enabled ? ssrContext : null;
+    beautyPass.needsUpdate = true;
 
     renderPipeline.outputNode = params.enabled ? view : beautyPass;
     renderPipeline.outputColorTransform =
