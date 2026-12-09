@@ -4,19 +4,22 @@ import * as THREE from "three/webgpu";
 import {
   pass,
   mrt,
-  output,
   normalView,
-  diffuseColor,
   velocity,
-  add,
+  velocityViewZ,
+  vec3,
   vec4,
   packNormalToRGB,
   unpackRGBToNormal,
   sample,
+  screenUV,
+  rtt,
+  builtinIndirectDiffuseContext,
 } from "three/tsl";
 import { ssgi } from "three/addons/tsl/display/SSGINode.js";
 import { temporalDenoise } from "three/addons/tsl/display/DenoiseNode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
+import { reprojectedBeauty } from "three/addons/tsl/display/ReprojectedBeautyNode.js";
 import { RapierPhysics } from "three/addons/physics/RapierPhysics.js";
 
 import { Inspector } from "three/addons/inspector/Inspector.js";
@@ -102,39 +105,46 @@ async function init() {
 
   renderPipeline = new RenderPipeline(renderer);
 
-  const scenePass = pass(scene, camera);
-  scenePass.setMRT(
+  // The execution order for this pipeline is: Pre-Pass -> SSGI -> Denoise -> Beauty -> TRAA
+
+  // pre-pass: provides the data SSGI needs
+
+  const prePass = pass(scene, camera);
+  prePass.setMRT(
     mrt({
-      output: output,
-      diffuseColor: diffuseColor,
       normal: packNormalToRGB(normalView),
-      velocity: velocity,
+      velocity: vec3(velocity, velocityViewZ),
     })
   );
 
-  const scenePassColor = scenePass.getTextureNode("output");
-  const scenePassDiffuse = scenePass.getTextureNode("diffuseColor");
-  const scenePassDepth = scenePass.getTextureNode("depth");
-  const scenePassNormal = scenePass.getTextureNode("normal");
-  const scenePassVelocity = scenePass.getTextureNode("velocity");
+  const passDepth = prePass.getTextureNode("depth");
+  const passNormal = prePass.getTextureNode("normal");
+  const passVelocity = prePass.getTextureNode("velocity");
 
   // bandwidth optimization
 
-  const diffuseTexture = scenePass.getTexture("diffuseColor");
-  diffuseTexture.type = UnsignedByteType;
-
-  const normalTexture = scenePass.getTexture("normal");
+  const normalTexture = prePass.getTexture("normal");
   normalTexture.type = UnsignedByteType;
 
   const sceneNormal = sample((uv) => {
-    return unpackRGBToNormal(scenePassNormal.sample(uv));
+    return unpackRGBToNormal(passNormal.sample(uv));
   });
+
+  // beauty (defined before SSGI since SSGI traces its previous frame)
+
+  const beautyPass = pass(scene, camera);
+  const beautyPassColor = beautyPass.getTextureNode("output");
 
   // gi
 
-  const giPass = ssgi(scenePassColor, scenePassDepth, sceneNormal, camera);
-  giPass.sliceCount.value = 2;
+  const giPass = ssgi(
+    rtt(reprojectedBeauty(beautyPass, prePass)),
+    passDepth,
+    sceneNormal,
+    camera
+  ); // cache the reprojection since SSGI samples it many times per pixel
   giPass.stepCount.value = 8;
+  giPass.giIntensity.value = 8;
 
   // denoise: GI in rgb and AO in alpha, accumulated in time
 
@@ -142,32 +152,24 @@ async function init() {
   const gi = giPass.getGINode().toInspector("SSGI.GI");
 
   const denoiseNode = temporalDenoise(vec4(gi.rgb, ao.r), {
-    depth: scenePassDepth,
+    depth: passDepth,
     normal: sceneNormal,
     camera,
-    velocity: scenePassVelocity,
+    velocity: passVelocity,
     alpha: true,
   });
   const denoised = denoiseNode.getTextureNode().toInspector("Denoise");
 
-  // composite
+  // Convert GI to irradiance for the material BRDF. Coverage is the complement of AO.
 
-  const compositePass = vec4(
-    add(
-      scenePassColor.rgb.mul(denoised.a),
-      scenePassDiffuse.rgb.mul(denoised.rgb)
-    ),
-    scenePassColor.a
+  const denoisedSample = denoised.sample(screenUV);
+  beautyPass.contextNode = builtinIndirectDiffuseContext(
+    vec4(denoisedSample.rgb.mul(Math.PI), denoisedSample.a.oneMinus())
   );
 
   // traa
 
-  const traaPass = traa(
-    compositePass,
-    scenePassDepth,
-    scenePassVelocity,
-    camera
-  );
+  const traaPass = traa(beautyPassColor, passDepth, passVelocity, camera);
   renderPipeline.outputNode = traaPass;
 
   // light

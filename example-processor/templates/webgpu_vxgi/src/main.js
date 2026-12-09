@@ -12,7 +12,6 @@ import {
   unpackRGBToNormal,
   sample,
   screenUV,
-  builtinAOContext,
   builtinIndirectDiffuseContext,
 } from "three/tsl";
 import { vxgi } from "three/addons/lighting/vxgi/VXGINode.js";
@@ -99,12 +98,11 @@ async function init() {
   const ao = giPass.getAONode().toInspector("VXGI.AO");
   const gi = giPass.getGINode().toInspector("VXGI.GI");
 
-  // scene pass: AO and indirect irradiance are injected into the materials' lighting
+  // scene pass: indirect irradiance is injected into the materials' lighting. Coverage is the complement of AO.
 
   const scenePass = pass(scene, camera).toInspector("Color");
-  const giContext = builtinAOContext(
-    ao.sample(screenUV).r,
-    builtinIndirectDiffuseContext(vec4(gi.sample(screenUV).rgb, 0))
+  const giContext = builtinIndirectDiffuseContext(
+    vec4(gi.sample(screenUV).rgb, ao.sample(screenUV).r.oneMinus())
   );
   scenePass.contextNode = giContext;
 

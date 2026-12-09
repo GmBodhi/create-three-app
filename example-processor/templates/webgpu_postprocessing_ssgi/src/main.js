@@ -2,21 +2,24 @@ import "./style.css"; // For webpack support
 
 import * as THREE from "three/webgpu";
 import {
+  Fn,
   pass,
   mrt,
-  output,
   normalView,
-  diffuseColor,
   velocity,
-  add,
+  velocityViewZ,
   vec3,
   vec4,
   packNormalToRGB,
   unpackRGBToNormal,
   sample,
+  screenUV,
+  rtt,
+  builtinIndirectDiffuseContext,
 } from "three/tsl";
 import { ssgi } from "three/addons/tsl/display/SSGINode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
+import { reprojectedBeauty } from "three/addons/tsl/display/ReprojectedBeautyNode.js";
 
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
@@ -59,70 +62,73 @@ async function init() {
 
   renderPipeline = new RenderPipeline(renderer);
 
-  const scenePass = pass(scene, camera);
-  scenePass.setMRT(
+  // The execution order for this pipeline is: Pre-Pass -> SSGI -> Beauty -> TRAA
+
+  // pre-pass: provides the data SSGI needs
+
+  const prePass = pass(scene, camera);
+  prePass.setMRT(
     mrt({
-      output: output,
-      diffuseColor: diffuseColor,
       normal: packNormalToRGB(normalView),
-      velocity: velocity,
+      velocity: vec3(velocity, velocityViewZ),
     })
   );
 
-  const scenePassColor = scenePass.getTextureNode("output");
-  const scenePassDiffuse = scenePass
-    .getTextureNode("diffuseColor")
-    .toInspector("Diffuse Color");
-  const scenePassDepth = scenePass
-    .getTextureNode("depth")
-    .toInspector("Depth", () => {
-      return scenePass.getLinearDepthNode();
-    });
+  const passDepth = prePass.getTextureNode("depth").toInspector("Depth", () => {
+    return prePass.getLinearDepthNode();
+  });
 
-  const scenePassNormal = scenePass
-    .getTextureNode("normal")
-    .toInspector("Normal");
-  const scenePassVelocity = scenePass
+  const passNormal = prePass.getTextureNode("normal").toInspector("Normal");
+  const passVelocity = prePass
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
   // bandwidth optimization
 
-  const diffuseTexture = scenePass.getTexture("diffuseColor");
-  diffuseTexture.type = UnsignedByteType;
-
-  const normalTexture = scenePass.getTexture("normal");
+  const normalTexture = prePass.getTexture("normal");
   normalTexture.type = UnsignedByteType;
 
   const sceneNormal = sample((uv) => {
-    return unpackRGBToNormal(scenePassNormal.sample(uv));
+    return unpackRGBToNormal(passNormal.sample(uv));
   });
+
+  // beauty (defined before SSGI since SSGI traces its previous frame)
+
+  const beautyPass = pass(scene, camera);
+  const beautyPassColor = beautyPass
+    .getTextureNode("output")
+    .toInspector("Color");
 
   // gi
 
-  const giPass = ssgi(scenePassColor, scenePassDepth, sceneNormal, camera);
-  giPass.sliceCount.value = 2;
+  const giPass = ssgi(
+    rtt(reprojectedBeauty(beautyPass, prePass)),
+    passDepth,
+    sceneNormal,
+    camera
+  ); // cache the reprojection since SSGI samples it many times per pixel
   giPass.stepCount.value = 8;
-
-  // composite
+  giPass.giIntensity.value = 8;
 
   const ao = giPass.getAONode().toInspector("SSGI.AO");
   const gi = giPass.getGINode().toInspector("SSGI.GI");
 
-  const compositePass = vec4(
-    add(scenePassColor.rgb.mul(ao), scenePassDiffuse.rgb.mul(gi.rgb)),
-    scenePassColor.a
+  // Keep beauty history current when displaying an SSGI output.
+
+  const updateBeauty = Fn(() => {
+    beautyPassColor.toVar();
+  })();
+
+  // Convert GI to irradiance for the material BRDF. Coverage is the complement of AO.
+
+  const giContext = builtinIndirectDiffuseContext(
+    vec4(gi.sample(screenUV).rgb.mul(Math.PI), ao.sample(screenUV).r.oneMinus())
   );
-  compositePass.name = "Composite";
+  beautyPass.contextNode = giContext;
 
   // traa
 
-  const traaPass = traa(
-    compositePass,
-    scenePassDepth,
-    scenePassVelocity,
-    camera
-  );
+  const traaPass = traa(beautyPassColor, passDepth, passVelocity, camera);
   renderPipeline.outputNode = traaPass;
 
   // Cornell Box inspired scene
@@ -219,7 +225,7 @@ async function init() {
     output: 0,
   };
 
-  const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
+  const types = { Combined: 0, Direct: 3, AO: 1, Coverage: 4, GI: 2 };
 
   const gui = renderer.inspector.createParameters("SSGI settings");
   gui.add(params, "output", types).onChange(updatePostprocessing);
@@ -227,10 +233,9 @@ async function init() {
   gui.add(giPass.stepCount, "value", 1, 32, 1).name("step count");
   gui.add(giPass.radius, "value", 1, 25).name("radius");
   gui.add(giPass.expFactor, "value", 1, 3).name("exp factor");
-  gui.add(giPass.thickness, "value", 0.01, 10).name("thickness");
+  gui.add(giPass.thickness, "value", 0.01, 4).name("thickness");
   gui.add(giPass.backfaceLighting, "value", 0, 1).name("backface lighting");
-  gui.add(giPass.aoIntensity, "value", 0, 4).name("AO intensity");
-  gui.add(giPass.giIntensity, "value", 0, 100).name("GI intensity");
+  gui.add(giPass.giIntensity, "value", 0, 15).name("GI intensity");
   gui.add(giPass.useLinearThickness, "value").name("use linear thickness");
   gui.add(giPass.useScreenSpaceSampling, "value").name("screen-space sampling");
   gui
@@ -238,17 +243,24 @@ async function init() {
     .name("temporal filtering")
     .onChange(updatePostprocessing);
 
-  function updatePostprocessing(value) {
+  function updatePostprocessing() {
+    const value = params.output;
+
+    beautyPass.contextNode = value === 3 ? null : giContext;
+    beautyPass.needsUpdate = true;
+
     if (value === 1) {
-      renderPipeline.outputNode = vec4(vec3(ao), 1);
+      renderPipeline.outputNode = vec4(vec3(ao), 1).bypass(updateBeauty);
     } else if (value === 2) {
-      renderPipeline.outputNode = vec4(gi, 1);
-    } else if (value === 3) {
-      renderPipeline.outputNode = scenePassColor;
+      renderPipeline.outputNode = vec4(gi, 1).bypass(updateBeauty);
+    } else if (value === 4) {
+      renderPipeline.outputNode = vec4(vec3(ao.r.oneMinus()), 1).bypass(
+        updateBeauty
+      );
     } else {
       renderPipeline.outputNode = giPass.useTemporalFiltering
         ? traaPass
-        : compositePass;
+        : beautyPassColor;
     }
 
     renderPipeline.needsUpdate = true;
