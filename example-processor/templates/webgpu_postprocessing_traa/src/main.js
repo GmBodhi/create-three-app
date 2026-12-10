@@ -28,6 +28,7 @@ function init() {
   camera.position.z = 2.5;
 
   scene = new Scene();
+  scene.background = new Color(0x000000);
 
   const geometry = new BoxGeometry();
   const material1 = new MeshBasicMaterial({ color: 0xffffff, wireframe: true });

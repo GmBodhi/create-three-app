@@ -259,7 +259,6 @@ function init() {
     camera.updateProjectionMatrix();
 
     renderer.setSize(window.innerWidth, window.innerHeight);
-    controls.handleResize();
   });
 }
 

@@ -109,22 +109,19 @@ async function init() {
 
   // pre-pass: provides the data SSGI needs
 
-  const prePass = pass(scene, camera);
+  const prePass = pass(scene, camera, { type: UnsignedByteType }); // 8-bit normals
   prePass.setMRT(
     mrt({
-      normal: packNormalToRGB(normalView),
+      output: packNormalToRGB(normalView), // the normals take the color attachment, so the pre-pass does not compute lighting
       velocity: vec3(velocity, velocityViewZ),
     })
   );
 
   const passDepth = prePass.getTextureNode("depth");
-  const passNormal = prePass.getTextureNode("normal");
+  const passNormal = prePass.getTextureNode();
   const passVelocity = prePass.getTextureNode("velocity");
 
-  // bandwidth optimization
-
-  const normalTexture = prePass.getTexture("normal");
-  normalTexture.type = UnsignedByteType;
+  prePass.getTexture("velocity").type = HalfFloatType; // the other attachments copy the output's 8-bit type, but velocity needs half floats
 
   const sceneNormal = sample((uv) => {
     return unpackRGBToNormal(passNormal.sample(uv));

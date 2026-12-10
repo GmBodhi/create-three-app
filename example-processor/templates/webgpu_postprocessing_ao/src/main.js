@@ -95,8 +95,9 @@ async function init() {
 
   // pre-pass
 
-  const prePass = pass(scene, camera).toInspector("Normal", (inspectNode) =>
-    colorSpaceToWorking(inspectNode, SRGBColorSpace)
+  const prePass = pass(scene, camera, { type: UnsignedByteType }).toInspector(
+    "Normal",
+    (inspectNode) => colorSpaceToWorking(inspectNode, SRGBColorSpace)
   );
   prePass.name = "Pre-Pass";
   prePass.transparent = false;
@@ -119,10 +120,9 @@ async function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
-  // pre-pass - bandwidth optimization
+  // pre-pass - bandwidth optimization: 8-bit normals
 
-  const normalTexture = prePass.getTexture("output");
-  normalTexture.type = UnsignedByteType;
+  prePass.getTexture("velocity").type = HalfFloatType; // the other attachments copy the output's 8-bit type, but velocity needs half floats
 
   // scene pass
 

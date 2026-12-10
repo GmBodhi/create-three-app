@@ -1,0 +1,52 @@
+<html>
+  <head>
+    <title>three.js webgpu - tsl test</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+    />
+    <meta property="og:title" content="three.js webgpu - tsl test" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://threejs.org/examples/webgpu_tsl_test.html"
+    />
+    <meta
+      property="og:image"
+      content="https://threejs.org/examples/screenshots/webgpu_tsl_test.jpg"
+    />
+  </head>
+
+  <body style="overflow: hidden">
+    <aside id="sidebar">
+      <header>
+        <input id="filter" placeholder="Search" spellcheck="false" />
+      </header>
+      <ul id="list"></ul>
+    </aside>
+
+    <main>
+      <section class="pane">
+        <header>
+          <span class="label">TSL</span>
+          <span id="title"></span>
+          <button id="reset" hidden="">Reset</button>
+        </header>
+        <div id="source" class="editor"></div>
+      </section>
+      <section class="pane">
+        <header>
+          <span class="label">OUTPUT</span>
+          <div class="languages">
+            <button data-language="wgsl">WGSL</button>
+            <button data-language="glsl">GLSL</button>
+          </div>
+        </header>
+        <div id="result" class="editor"></div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs/loader.js"></script>
+  </body>
+</html>

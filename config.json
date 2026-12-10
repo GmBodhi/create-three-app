@@ -5824,6 +5824,16 @@
         "/src"
       ]
     },
+    "webgpu_tsl_test": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
     "webgpu_tsl_transpiler": {
       "files": {
         "index.html": "src",
