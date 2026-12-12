@@ -13,21 +13,20 @@ import {
   createRoadMaterial,
 } from "three/addons/generators/CityGenerator.js";
 import { LightProbeGrid } from "three/addons/lighting/LightProbeGrid.js";
+import { LightProbeGridVoxelBaker } from "three/addons/lighting/LightProbeGridVoxelBaker.js";
 import { LightProbeGridHelper } from "three/addons/helpers/LightProbeGridHelper.js";
 
 let camera, scene, renderer, controls, timer;
-let cityGroup, cityProxy, materials, city, renderPipeline;
+let cityGroup, materials, city, renderPipeline;
 let sky, sun, sunLight, pmremGenerator, envScene, envRenderTarget, cityBounds;
-let probes, probesHelper;
-let bakeIndex = 0,
-  bakePass = 0;
+let probes, probeBaker, probesHelper, roadBox;
 
 // the irradiance grid spans the whole footprint plus the streets, rising past
 // the tallest tower crowns. diffuse GI is low frequency, so a coarse grid still
 // reads the urban canyon: streets sit in shade, walls glow with terracotta bounce
 
 const GRID_SIZE = new Vector3(270, 180, 200);
-const GRID_PROBES = new Vector3(10, 9, 8);
+const GRID_PROBES = new Vector3(36, 24, 27);
 
 const parameters = {
   seed: 94,
@@ -121,12 +120,7 @@ async function init() {
   sunLight.shadow.normalBias = 0.05;
   scene.add(sunLight);
 
-  updateSun();
-
-  materials = { building: createBuildingMaterial(city.layout, city.seedNode) };
-  generateCity();
-
-  // irradiance probes across the city, with the bottom layer just above the road
+  // irradiance probes across the city, baked on the GPU via voxel ray tracing
 
   probes = new LightProbeGrid(
     GRID_SIZE.x,
@@ -136,12 +130,28 @@ async function init() {
     GRID_PROBES.y,
     GRID_PROBES.z
   );
-  probes.position.set(
-    0,
-    (GRID_SIZE.y - GRID_SIZE.y / GRID_PROBES.y) / 2 + 1,
-    0
-  );
+  probes.position.set(0, GRID_SIZE.y / 2, 0);
   scene.add(probes);
+
+  probeBaker = new LightProbeGridVoxelBaker(probes, { voxelSize: 2.0 });
+
+  // the road bounces light too: a box filling the voxel layer just below street level
+
+  roadBox = {
+    x: 0,
+    y: -1,
+    z: 0,
+    w: floorW,
+    h: 1,
+    d: floorD,
+    color: new Color(0x30333a),
+  };
+
+  updateSun();
+
+  materials = { building: createBuildingMaterial(city.layout, city.seedNode) };
+  generateCity();
+  resetProbeBake();
 
   renderPipeline = new RenderPipeline(renderer);
 
@@ -269,68 +279,21 @@ function updateSun() {
 
 function generateCity() {
   if (cityGroup) scene.remove(cityGroup);
-  if (cityProxy) {
-    scene.remove(cityProxy);
-    cityProxy.geometry.dispose();
-    cityProxy.material.dispose();
-    cityProxy.dispose();
-  }
 
   city.parameters.seed = parameters.seed;
   cityGroup = city.build(materials);
   scene.add(cityGroup);
 
-  // the box proxy shares the towers just built; it stands in only during the bake
-  cityProxy = city.buildProxy();
-  cityProxy.visible = false;
-  scene.add(cityProxy);
+  probeBaker.voxelizeBoxes([...city.towers, roadBox]);
 }
 
 function resetProbeBake() {
-  bakeIndex = 0;
-  bakePass = 0;
-}
-
-function updateProbes() {
-  const totalProbes = GRID_PROBES.x * GRID_PROBES.y * GRID_PROBES.z;
-  if (bakeIndex >= totalProbes) return;
-
-  // capture the box proxy, ground and sky without the helper or sun disc.
-  // the directional light supplies sunlight; pass 1 captures the diffuse bounce
-
-  if (probesHelper) probesHelper.visible = false;
-  cityGroup.visible = false;
-  cityProxy.visible = true;
-  sky.showSunDisc.value = false;
-
-  try {
-    // Publish one row per frame. Finish the direct pass before starting
-    // the indirect pass, which reads a snapshot of the completed direct bake.
-    probes.bake(renderer, scene, {
-      cubemapSize: 16,
-      near: 0.1,
-      far: 20000,
-      start: bakeIndex,
-      count: GRID_PROBES.x,
-      pass: bakePass,
-    });
-  } finally {
-    sky.showSunDisc.value = true;
-    cityProxy.visible = false;
-    cityGroup.visible = true;
-    if (probesHelper) probesHelper.visible = parameters.showProbes;
-  }
-
-  bakeIndex += GRID_PROBES.x;
-  if (bakeIndex === totalProbes && bakePass === 0) {
-    bakeIndex = 0;
-    bakePass = 1;
-  }
+  probeBaker.startBake(renderer, scene);
 }
 
 function toggleProbesHelper(value) {
   if (probesHelper === undefined) {
-    probesHelper = new LightProbeGridHelper(probes, 3);
+    probesHelper = new LightProbeGridHelper(probes, 0.75);
     scene.add(probesHelper);
   }
 
@@ -348,7 +311,7 @@ function animate() {
   timer.update();
   controls.update(timer.getDelta());
 
-  updateProbes();
+  probeBaker.step(renderer);
 
   renderPipeline.render();
 }
