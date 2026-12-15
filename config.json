@@ -4481,6 +4481,16 @@
         "/src"
       ]
     },
+    "webgpu_lod_transition": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
     "webgpu_materials": {
       "files": {
         "index.html": "src",

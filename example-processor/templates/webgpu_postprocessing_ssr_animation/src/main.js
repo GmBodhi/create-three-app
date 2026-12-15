@@ -4,23 +4,26 @@ import * as THREE from "three/webgpu";
 import {
   pass,
   mrt,
-  output,
   normalView,
-  materialMetalness,
-  materialRoughness,
-  diffuseColor,
+  metalness,
+  roughness,
   color,
   positionLocal,
+  screenUV,
   sample,
   packNormalToOctahedral,
   unpackOctahedralToNormal,
   vec2,
+  vec3,
   vec4,
   uniform,
   mix,
   velocity,
+  velocityViewZ,
+  builtinIndirectSpecularContext,
 } from "three/tsl";
 import { ssr } from "three/addons/tsl/display/SSRNode.js";
+import { reprojectedBeauty } from "three/addons/tsl/display/ReprojectedBeautyNode.js";
 import { temporalReproject } from "three/addons/tsl/display/TemporalReprojectNode.js";
 import { recurrentDenoise } from "three/addons/tsl/display/RecurrentDenoiseNode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
@@ -177,49 +180,57 @@ async function init() {
 
   renderPipeline = new RenderPipeline(renderer);
 
-  const scenePass = pass(scene, camera);
-  scenePass.setMRT(
+  // The execution order for this pipeline is: Pre-Pass -> SSR -> Temporal Reprojection -> Denoise -> Beauty -> AA
+
+  const prePass = pass(scene, camera);
+  prePass.transparent = false;
+  prePass.setMRT(
     mrt({
-      output: output,
-      diffuseColor: vec4(diffuseColor.rgb, materialMetalness),
-      normal: packNormalToOctahedral(normalView),
-      velocity: vec4(velocity, materialRoughness, 0),
+      output: packNormalToOctahedral(normalView), // the normals take the color attachment, so the pre-pass does not compute lighting
+      metalrough: vec2(metalness, roughness), // pack metalness and roughness into a single attachment
+      velocity: vec3(velocity, velocityViewZ),
     })
   );
 
   // octahedral normals can't be filtered across their folds
 
-  const normalTexture = scenePass.getTexture("normal");
+  const normalTexture = prePass.getTexture("output");
   normalTexture.format = RGFormat;
   normalTexture.minFilter = normalTexture.magFilter = NearestFilter;
 
-  scenePass.getTexture("diffuseColor").type = UnsignedByteType;
-
-  const scenePassColor = scenePass.getTextureNode("output");
-  const scenePassDepth = scenePass.getTextureNode("depth");
-  const scenePassNormal = scenePass.getTextureNode("normal");
-  const scenePassVelocity = scenePass.getTextureNode("velocity");
-  const scenePassDiffuseColor = scenePass.getTextureNode("diffuseColor");
+  const prePassNormal = prePass.getTextureNode();
+  const prePassDepth = prePass.getTextureNode("depth");
+  const prePassVelocity = prePass.getTextureNode("velocity");
 
   const normalDecode = (value) => unpackOctahedralToNormal(value.rg);
-  const sceneNormal = sample((uv) => normalDecode(scenePassNormal.sample(uv)));
-  const sceneRoughness = sample((uv) => scenePassVelocity.sample(uv).z);
+  const sceneNormal = sample((uv) => normalDecode(prePassNormal.sample(uv)));
+  const prePassMetalRough = prePass.getTextureNode("metalrough");
 
-  // metalness in diffuseColor.a, roughness in velocity.z
+  const metalRoughTexture = prePass.getTexture("metalrough");
+  metalRoughTexture.type = UnsignedByteType; // optimize bandwidth
+  metalRoughTexture.format = RGFormat;
 
-  const sceneMetalRough = sample((uv) =>
-    vec2(scenePassDiffuseColor.sample(uv).a, scenePassVelocity.sample(uv).z)
-  );
+  const velocityTexture = prePass.getTexture("velocity");
+  velocityTexture.format = RGBAFormat;
+
+  // beauty (defined before SSR since SSR traces the previous frame of "beautyPass")
+
+  const beautyPass = pass(scene, camera);
+  const beautyPassColor = beautyPass.getTextureNode("output");
 
   // ssr
 
-  const ssrNode = ssr(scenePassColor, scenePassDepth, sceneNormal, {
-    stochastic: true,
-    diffuseNode: scenePassDiffuseColor,
-    metalnessNode: scenePassDiffuseColor.a,
-    roughnessNode: sceneRoughness,
-    binaryRefine: params.binaryRefine,
-  }).toInspector("SSR");
+  const ssrNode = ssr(
+    reprojectedBeauty(beautyPass, prePass),
+    prePassDepth,
+    sceneNormal,
+    {
+      camera,
+      stochastic: true,
+      roughnessNode: prePassMetalRough.g,
+      binaryRefine: params.binaryRefine,
+    }
+  ).toInspector("SSR");
 
   const ssrTexture = ssrNode.getTextureNode();
   const ssrHitDistance = ssrNode.getHitDistanceNode();
@@ -228,9 +239,9 @@ async function init() {
 
   const temporalReprojectNode = temporalReproject(
     ssrNode,
-    scenePassDepth,
-    scenePassNormal,
-    scenePassVelocity,
+    prePassDepth,
+    prePassNormal,
+    prePassVelocity,
     camera,
     {
       mode: "specular",
@@ -243,11 +254,11 @@ async function init() {
   temporalReprojectNode.clampIntensity.value = 0.25;
 
   const denoiseNode = recurrentDenoise(temporalReprojectNode, camera, {
-    depth: scenePassDepth,
+    depth: prePassDepth,
     normal: sceneNormal,
     raw: ssrNode,
     hitDistance: ssrHitDistance,
-    metalRoughness: sceneMetalRough,
+    metalRoughness: prePassMetalRough,
     mode: "specular",
     accumulate: true,
   });
@@ -258,26 +269,28 @@ async function init() {
   denoiseNode.strength.value = 0.725;
   denoiseNode.adaptiveTrust.value = 1;
 
-  // feed the denoised result + velocity back into SSR for multi-bounce reflections
-
-  ssrNode.setHistory(denoiseNode, scenePassVelocity);
   temporalReprojectNode.setHistoryTexture(denoiseNode);
 
-  // composite
+  // the materials shade the reflection with their BRDF and fill the remaining coverage with the environment
 
   const denoiseEnabled = uniform(1);
+  const denoiseTexture = denoiseNode.getTextureNode();
 
-  const combined = scenePassColor.rgb.add(
-    mix(ssrTexture.rgb, denoiseNode.rgb, denoiseEnabled)
+  beautyPass.contextNode = builtinIndirectSpecularContext(
+    mix(
+      ssrTexture.sample(screenUV),
+      denoiseTexture.sample(screenUV),
+      denoiseEnabled
+    )
   );
 
   const temporalAA = traa(
-    vec4(combined, 1),
-    scenePassDepth,
-    scenePassVelocity,
+    beautyPassColor,
+    prePassDepth,
+    prePassVelocity,
     camera
   );
-  const spatialAA = smaa(vec4(combined, 1));
+  const spatialAA = smaa(beautyPassColor);
 
   function updateOutput() {
     let outputNode;
@@ -290,15 +303,19 @@ async function init() {
         outputNode = vec4(ssrTexture.rgb, 1);
         break;
       case "SSR DN":
-        outputNode = vec4(denoiseNode.rgb, 1);
+        outputNode = vec4(denoiseTexture.rgb, 1);
         break;
       case "Coverage":
         outputNode = vec4(ssrTexture.aaa, 1);
         break;
+      case "Coverage DN":
+        outputNode = vec4(denoiseTexture.aaa, 1);
+        break;
     }
 
     renderPipeline.outputNode = outputNode;
-    renderPipeline.outputColorTransform = params.output !== "Coverage";
+    renderPipeline.outputColorTransform =
+      params.output !== "Coverage" && params.output !== "Coverage DN";
     renderPipeline.needsUpdate = true;
   }
 
@@ -315,7 +332,13 @@ async function init() {
 
   const displayGui = renderer.inspector.createParameters("Display");
   displayGui
-    .add(params, "output", ["Beauty", "SSR", "SSR DN", "Coverage"])
+    .add(params, "output", [
+      "Beauty",
+      "SSR",
+      "SSR DN",
+      "Coverage",
+      "Coverage DN",
+    ])
     .name("Output")
     .onChange(updateOutput);
   displayGui.add(params, "traa").name("TRAA").onChange(updateOutput);

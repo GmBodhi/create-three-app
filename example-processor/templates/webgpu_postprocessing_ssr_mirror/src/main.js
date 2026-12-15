@@ -183,7 +183,6 @@ async function init() {
       camera,
       metalnessNode: prePassMetalRough.r,
       binaryRefine: params.binaryRefine,
-      radiance: true,
     }
   ).toInspector("SSR");
 
