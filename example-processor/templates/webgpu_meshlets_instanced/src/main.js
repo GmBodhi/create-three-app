@@ -20,7 +20,7 @@ const SPACING = 3;
 const parameters = {
   pipeline: "Meshlet",
   statues: 10000,
-  occlusion: true,
+  occlusion: false,
   meshlets: false,
   lod: 3,
   lodTransition: 0,
