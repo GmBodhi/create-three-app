@@ -121,12 +121,14 @@ async function init() {
       depthPrepass: parameters.prepass,
       lodThreshold: parameters.lod,
       shadowLodThreshold: parameters.shadowLod,
+      dag: true,
     }),
     "visibility-buffer": new VisibilityBufferDrawingPipeline({
       debug: parameters.meshlets,
       occlusionCulling: parameters.occlusion,
       lodThreshold: parameters.lod,
       shadowLodThreshold: parameters.shadowLod,
+      dag: true,
     }),
     default: renderer.drawingPipeline,
   };

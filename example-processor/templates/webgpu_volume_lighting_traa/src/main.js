@@ -89,6 +89,7 @@ function init() {
   document.body.appendChild(renderer.domElement);
 
   scene = new Scene();
+  scene.background = new Color(0x000000);
 
   camera = new PerspectiveCamera(
     60,
@@ -110,8 +111,6 @@ function init() {
 
   const volumetricMaterial = new VolumeNodeMaterial();
   volumetricMaterial.steps = 12;
-  volumetricMaterial.transparent = true;
-  volumetricMaterial.blending = AdditiveBlending;
 
   // Temporal dithering using Interleaved Gradient Noise (IGN) + Halton sequence
   temporalOffset = uniform(0);

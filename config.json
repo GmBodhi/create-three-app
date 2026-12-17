@@ -3841,6 +3841,16 @@
         "/src"
       ]
     },
+    "webgpu_compute_prefix_sum": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
     "webgpu_compute_reduce": {
       "files": {
         "index.html": "src",
@@ -4712,6 +4722,16 @@
       ]
     },
     "webgpu_meshlets_city": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_meshlets_dag": {
       "files": {
         "index.html": "src",
         "main.js": "src",
