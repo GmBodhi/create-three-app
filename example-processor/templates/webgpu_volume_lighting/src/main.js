@@ -99,10 +99,12 @@ function init() {
   const noiseTexture3D = createTexture3D();
 
   const smokeAmount = uniform(2);
+  const scatteringAnisotropy = uniform(0);
 
   const volumetricMaterial = new VolumeNodeMaterial();
   volumetricMaterial.steps = 12;
   volumetricMaterial.offsetNode = bayer16(screenCoordinate); // Add dithering to reduce banding
+  volumetricMaterial.scatteringAnisotropyNode = scatteringAnisotropy;
   volumetricMaterial.scatteringNode = Fn(({ positionRay }) => {
     // Return the amount of fog based on the noise texture
 
@@ -250,6 +252,9 @@ function init() {
     .add(volumetricLightingIntensity, "value", 0, 2)
     .name("fog intensity");
   lighting.add(smokeAmount, "value", 0, 3).name("smoke amount");
+  lighting
+    .add(scatteringAnisotropy, "value", -0.9, 0.9)
+    .name("scattering anisotropy");
 
   window.addEventListener("resize", onWindowResize);
 }

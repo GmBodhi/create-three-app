@@ -1,11 +1,24 @@
 import "./style.css"; // For webpack support
 
 import * as THREE from "three/webgpu";
+import {
+  color,
+  lodDither,
+  lodTransition,
+  mix,
+  select,
+  uniform,
+  vec4,
+} from "three/tsl";
 
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { Impostor } from "three/addons/objects/Impostor.js";
 import { ImpostorAtlas } from "three/addons/utils/ImpostorAtlas.js";
+import {
+  impostorBlendDither,
+  impostorBlendLinear,
+} from "three/addons/tsl/utils/ImpostorUtils.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
 import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 
@@ -21,6 +34,8 @@ const parameters = {
   mode: "LOD",
   distance: 30,
   quality: "High",
+  blend: "Linear",
+  transitionColor: false,
 };
 
 // the views of the impostor: around the statue, rows of elevations and the texels of a view
@@ -30,6 +45,22 @@ const QUALITY = {
   Medium: { azimuths: 8, elevations: 3, tileWidth: 128 },
   High: { azimuths: 16, elevations: 4, tileWidth: 256 },
 };
+
+// the blend of the views of the impostor: the dither between the elevation rows samples half the views, but shows a
+// pattern where the impostors are large on the screen
+
+const BLEND = {
+  Linear: impostorBlendLinear,
+  Dither: impostorBlendDither,
+};
+
+// the statue and its impostor crossfade over a band before the LOD distance, a fraction of it. They can be colored
+// while they do, the statue in red and the impostor in blue, to show which one draws each pixel
+
+const TRANSITION_BAND = 0.4;
+
+const transitionColor = uniform(parameters.transitionColor ? 1 : 0);
+const transitionTint = select(lodTransition.lessThan(1), transitionColor, 0);
 
 const COUNT = 25; // statues per side
 const SPACING = 6;
@@ -109,10 +140,11 @@ async function init() {
   );
   geometry.scale(3 / size.y, 3 / size.y, 3 / size.y);
 
-  statue = new Mesh(
-    geometry,
-    new MeshStandardNodeMaterial({ color: 0xd8d2c4, roughness: 0.55 })
-  );
+  const material = new MeshStandardNodeMaterial({ roughness: 0.55 });
+  material.colorNode = mix(color(0xd8d2c4), color(0xd85040), transitionTint);
+  material.maskNode = lodDither();
+
+  statue = new Mesh(geometry, material);
   statue.castShadow = statue.receiveShadow = true;
 
   // a field of LOD objects: the statue near the camera, its impostor in the distance
@@ -120,6 +152,7 @@ async function init() {
   for (let z = 0; z < COUNT; z++) {
     for (let x = 0; x < COUNT; x++) {
       const lod = new LOD();
+      lod.transition = true;
       lod.position.set(
         (x - (COUNT - 1) / 2) * SPACING,
         0,
@@ -155,6 +188,16 @@ function createImpostor() {
   atlas.azimuths = quality.azimuths;
   atlas.elevations = quality.elevations;
   atlas.tileWidth = quality.tileWidth;
+  atlas.impostorBlendNode = BLEND[parameters.blend];
+
+  // the masks of the statue and of its impostor are complementary in the transitions, in the shadows too
+
+  const albedo = atlas.material.colorNode; // the alpha is the coverage of the view
+  atlas.material.colorNode = vec4(
+    mix(albedo.rgb, color(0x4070d8), transitionTint),
+    albedo.a
+  );
+  atlas.material.maskNode = lodDither();
 
   for (const lod of lods) {
     if (lod.levels.length > 1) lod.remove(lod.levels.pop().object);
@@ -162,7 +205,7 @@ function createImpostor() {
     const impostor = new Impostor(atlas);
     impostor.castShadow = impostor.receiveShadow = true;
 
-    lod.addLevel(impostor, parameters.distance);
+    lod.addLevel(impostor, parameters.distance, TRANSITION_BAND);
   }
 
   updateMode();
@@ -196,6 +239,14 @@ function createGUI() {
     .add(parameters, "quality", Object.keys(QUALITY))
     .name("Impostor quality")
     .onChange(createImpostor);
+  gui
+    .add(parameters, "blend", Object.keys(BLEND))
+    .name("Impostor blend")
+    .onChange(createImpostor);
+  gui
+    .add(parameters, "transitionColor")
+    .name("Transition color")
+    .onChange((value) => (transitionColor.value = value ? 1 : 0));
 }
 
 function onWindowResize() {
