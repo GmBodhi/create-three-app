@@ -1207,19 +1207,6 @@
         "/src/shaders"
       ]
     },
-    "webgl_gpgpu_birds_gltf": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "fragmentShaderPosition.glsl": "src/shaders",
-        "fragmentShaderVelocity.glsl": "src/shaders",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src",
-        "/src/shaders"
-      ]
-    },
     "webgl_gpgpu_protoplanet": {
       "files": {
         "index.html": "src",
@@ -2364,16 +2351,6 @@
         "/src"
       ]
     },
-    "webgl_materials_subsurface_scattering": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
     "webgl_materials_texture_anisotropy": {
       "files": {
         "index.html": "src",
@@ -2838,16 +2815,6 @@
         "/src"
       ]
     },
-    "webgl_postprocessing_advanced": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
     "webgl_postprocessing_afterimage": {
       "files": {
         "index.html": "src",
@@ -2879,6 +2846,16 @@
       ]
     },
     "webgl_postprocessing_dof2": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgl_postprocessing_effects": {
       "files": {
         "index.html": "src",
         "main.js": "src",
@@ -3033,26 +3010,6 @@
         "/src"
       ]
     },
-    "webgl_postprocessing_ssr": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
-    "webgl_postprocessing_taa": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
     "webgl_postprocessing_transition": {
       "files": {
         "index.html": "src",
@@ -3138,16 +3095,6 @@
       "dirs": [
         "/src",
         "/src/shaders"
-      ]
-    },
-    "webgl_refraction": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
       ]
     },
     "webgl_rendertarget_texture2darray": {
@@ -3275,19 +3222,6 @@
         "/src"
       ]
     },
-    "webgl_shadowmap_pcss": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "PCSS.glsl": "src/shaders",
-        "PCSSGetShadow.glsl": "src/shaders",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src",
-        "/src/shaders"
-      ]
-    },
     "webgl_shadowmap_performance": {
       "files": {
         "index.html": "src",
@@ -3299,16 +3233,6 @@
       ]
     },
     "webgl_shadowmap_pointlight": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
-    "webgl_shadowmap_progressive": {
       "files": {
         "index.html": "src",
         "main.js": "src",
@@ -3642,6 +3566,46 @@
       ]
     },
     "webgpu_backdrop_water": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_baking_lightmap": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_baking_lightprobes": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_baking_shadowmap": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_baking_vertex": {
       "files": {
         "index.html": "src",
         "main.js": "src",
@@ -4162,16 +4126,6 @@
       ]
     },
     "webgpu_lensflares": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
-    "webgpu_lightmap_baking": {
       "files": {
         "index.html": "src",
         "main.js": "src",
@@ -5554,16 +5508,6 @@
         "/src"
       ]
     },
-    "webgpu_shadowmap_progressive": {
-      "files": {
-        "index.html": "src",
-        "main.js": "src",
-        "style.css": "src"
-      },
-      "dirs": [
-        "/src"
-      ]
-    },
     "webgpu_shadowmap_vsm": {
       "files": {
         "index.html": "src",
@@ -5955,6 +5899,16 @@
       ]
     },
     "webgpu_video_panorama": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_volume_aurora": {
       "files": {
         "index.html": "src",
         "main.js": "src",
