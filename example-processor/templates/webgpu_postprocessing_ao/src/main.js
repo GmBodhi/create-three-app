@@ -120,9 +120,11 @@ async function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
-  // pre-pass - bandwidth optimization: 8-bit normals
+  // pre-pass - bandwidth optimization: 8-bit normals, 16-bit RG velocity
 
-  prePass.getTexture("velocity").type = HalfFloatType; // the other attachments copy the output's 8-bit type, but velocity needs half floats
+  const velocityTexture = prePass.getTexture("velocity");
+  velocityTexture.type = HalfFloatType;
+  velocityTexture.format = RGFormat;
 
   // scene pass
 

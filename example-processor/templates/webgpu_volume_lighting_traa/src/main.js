@@ -222,6 +222,9 @@ function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
+  const velocityTexture = scenePass.getTexture("velocity");
+  velocityTexture.format = RGFormat;
+
   // TRAA with scene pass depth/velocity (includes volumetric)
 
   const traaPass = traa(

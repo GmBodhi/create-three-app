@@ -111,15 +111,14 @@ async function init() {
 
   // pre-pass
 
-  const prePass = pass(scene, camera);
+  const prePass = pass(scene, camera, { format: RGFormat });
   prePass.name = "Pre-Pass";
   prePass.transparent = false;
 
-  prePass.setMRT(
-    mrt({
-      output: velocity,
-    })
-  );
+  const prePassMRT = mrt({ output: velocity });
+  prePassMRT.setClearColor("output", 0x000000);
+
+  prePass.setMRT(prePassMRT);
 
   const prePassDepth = prePass
     .getTextureNode("depth")

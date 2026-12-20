@@ -414,6 +414,9 @@ function setupPostProcessing() {
       })
     );
 
+    const velocityTexture = scenePass.getTexture("velocity");
+    velocityTexture.format = RGFormat;
+
     colorNode = traa(
       scenePass.getTextureNode("output"),
       scenePass.getTextureNode("depth"),

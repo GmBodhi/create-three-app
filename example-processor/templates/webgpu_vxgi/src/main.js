@@ -64,14 +64,14 @@ async function init() {
 
   renderPipeline = new RenderPipeline(renderer);
 
-  const prePass = pass(scene, camera);
+  const prePass = pass(scene, camera, { type: UnsignedByteType });
   prePass.name = "Pre-Pass";
   prePass.transparent = false;
 
   prePass.setMRT(
     mrt({
-      output: packNormalToRGB(normalView),
-      velocity: velocity,
+      output: packNormalToRGB(normalView), // 8-bit normals
+      velocity: velocity, // 16-bit velocity
     })
   );
 
@@ -86,10 +86,9 @@ async function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
-  // pre-pass - bandwidth optimization
-
-  const normalTexture = prePass.getTexture("output");
-  normalTexture.type = UnsignedByteType;
+  const velocityTexture = prePass.getTexture("velocity");
+  velocityTexture.type = HalfFloatType;
+  velocityTexture.format = RGFormat;
 
   // gi
 

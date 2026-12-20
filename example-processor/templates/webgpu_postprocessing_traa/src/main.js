@@ -72,6 +72,9 @@ function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
+  const velocityTexture = scenePass.getTexture("velocity");
+  velocityTexture.format = RGFormat;
+
   const traaNode = traa(
     scenePassColor,
     scenePassDepth,

@@ -208,6 +208,9 @@ function init() {
     .toInspector("Velocity")
     .mul(blurAmount);
 
+  const velocityTexture = scenePass.getTexture("velocity");
+  velocityTexture.format = RGFormat;
+
   const mBlur = motionBlur(beauty, vel);
 
   const vignette = screenUV
