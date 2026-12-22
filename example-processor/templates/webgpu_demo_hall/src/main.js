@@ -130,7 +130,8 @@ let sun, hazeMesh, hazePass, water;
 let hallProbes = null,
   yardProbes = null,
   poolProbes = null;
-let pendingBake = null;
+let pendingBake = false,
+  inputHeld = false;
 let temporalOffset, temporalRotation;
 let outputTRAA, outputRaw;
 
@@ -3560,19 +3561,13 @@ function updateSun() {
 // Light probes: offline-style bake of bounced light
 // ------------------------------------------------------------------
 
-// The grids join the scene dark, before anything is compiled or baked:
-// the direct pass then sees the same lights as the bounce passes, so
-// all passes and grids share the pipelines of the first one instead of
-// compiling a set of their own, serially, mid-bake.
+// The grids join the scene before anything is compiled or baked, and
+// bake() starts with them dark: the direct pass then sees the same
+// lights as the bounce passes, so all passes and grids share the
+// pipelines of the first one instead of compiling a set of their own,
+// serially, mid-bake.
 
 function createProbes() {
-  if (hallProbes) {
-    scene.remove(hallProbes, yardProbes, poolProbes);
-    hallProbes.dispose();
-    yardProbes.dispose();
-    poolProbes.dispose();
-  }
-
   hallProbes = new LightProbeGrid(
     HALL.x * 2,
     HALL.height,
@@ -3603,7 +3598,6 @@ function createProbes() {
 
   for (const probes of [hallProbes, yardProbes, poolProbes])
     probes.layers.enable(LAYER_HAZE); // lit haze, see init
-  hallProbes.intensity = yardProbes.intensity = poolProbes.intensity = 0;
 }
 
 // Compiles the main view's pipelines, in parallel, with the probes it
@@ -3667,10 +3661,15 @@ function showBakeProxies(baking) {
   });
 }
 
+// A rebake reuses the grids: new lights would recompile every material.
+
 function bake() {
   const options = { cubemapSize: 16, near: 0.05, far: 80 };
   showBakeProxies(true);
   sun.shadow.needsUpdate = true;
+
+  hallProbes.visible = yardProbes.visible = poolProbes.visible = true;
+  hallProbes.intensity = yardProbes.intensity = poolProbes.intensity = 0;
 
   // Both grids see each other's light from the second pass on.
 
@@ -3689,6 +3688,8 @@ function bake() {
       params.bouncedLight;
   showBakeProxies(false);
 }
+
+// The sun moves right away, the bounced light follows on release, see animate().
 
 function requestBake() {
   pendingBake = true;
@@ -4029,6 +4030,11 @@ async function init() {
   document.addEventListener("keydown", (e) => (keys[e.code] = true));
   document.addEventListener("keyup", (e) => (keys[e.code] = false));
 
+  for (const type of ["pointerdown", "keydown"])
+    window.addEventListener(type, () => (inputHeld = true), true);
+  for (const type of ["pointerup", "pointercancel", "keyup"])
+    window.addEventListener(type, () => (inputHeld = false), true);
+
   // Bake bounced light before the first frame.
 
   renderCaustics();
@@ -4095,16 +4101,14 @@ function buildGUI() {
     .onChange(() => {
       updateSun();
       requestBake();
-    })
-    .debounce(300);
+    });
   lightsFolder
     .add(params, "sunAzimuth", -60, 60, 0.5)
     .name("sun azimuth")
     .onChange(() => {
       updateSun();
       requestBake();
-    })
-    .debounce(300);
+    });
   lightsFolder.add(interiorLights, "value", 0, 3, 0.01).name("interior lights");
   lightsFolder
     .add(params, "bouncedLight")
@@ -4117,8 +4121,7 @@ function buildGUI() {
     lightsFolder
       .add(params, "bounces", 0, 4, 1)
       .name("bounces")
-      .onChange(requestBake)
-      .debounce(300),
+      .onChange(requestBake),
   ];
 
   const postFolder = gui.addFolder("Post-Processing");
@@ -4207,9 +4210,8 @@ function animate() {
   timer.update();
   const delta = Math.min(timer.getDelta(), 0.05);
 
-  if (pendingBake) {
+  if (pendingBake && !inputHeld) {
     pendingBake = false;
-    createProbes();
     bake();
   }
 
