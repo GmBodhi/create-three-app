@@ -10,6 +10,7 @@ import {
   uniform,
   screenCoordinate,
   pass,
+  vec4,
   checker,
   uv,
 } from "three/tsl";
@@ -176,7 +177,7 @@ function init() {
   //
 
   const geoFloor = new BoxGeometry(2000, 0.1, 2000);
-  const matStdFloor = new MeshStandardMaterial({ color: 0x444444 });
+  const matStdFloor = new MeshStandardNodeMaterial({ color: 0x444444 });
   matStdFloor.roughnessNode = checker(uv().mul(400));
   const mshStdFloor = new Mesh(geoFloor, matStdFloor);
   scene.add(mshStdFloor);
@@ -230,11 +231,18 @@ function init() {
 
   const blurredVolumetricPass = gaussianBlur(volumetricPass, denoiseStrength);
 
-  const scenePassColor = scenePass.add(
-    blurredVolumetricPass.mul(volumetricLightingIntensity)
-  );
+  const compose = (volumetricNode) => {
+    const volumetric = volumetricNode.mul(volumetricLightingIntensity);
 
-  renderPipeline.outputNode = scenePassColor;
+    // The alpha of the volume is how much of the scene it hides
+
+    return vec4(
+      scenePass.rgb.mul(volumetric.a.oneMinus().max(0)).add(volumetric.rgb),
+      1
+    );
+  };
+
+  renderPipeline.outputNode = compose(blurredVolumetricPass);
 
   // GUI
 
@@ -252,13 +260,9 @@ function init() {
   rayMarching.add(volumetricMaterial, "steps", 2, 16).name("step count");
   rayMarching.add(denoiseStrength, "value", 0, 1).name("denoise strength");
   rayMarching.add(params, "denoise").onChange((denoise) => {
-    const volumetric = denoise ? blurredVolumetricPass : volumetricPass;
-
-    const scenePassColor = scenePass.add(
-      volumetric.mul(volumetricLightingIntensity)
+    renderPipeline.outputNode = compose(
+      denoise ? blurredVolumetricPass : volumetricPass
     );
-
-    renderPipeline.outputNode = scenePassColor;
     renderPipeline.needsUpdate = true;
   });
 

@@ -7,6 +7,7 @@ import { SPLATLoader } from "three/addons/loaders/SPLATLoader.js";
 import { SPZLoader } from "three/addons/loaders/SPZLoader.js";
 import { GaussianSplat } from "three/addons/objects/GaussianSplat.js";
 import { Inspector } from "three/addons/inspector/Inspector.js";
+import { LoadingScreen } from "three/addons/misc/LoadingScreen.js";
 
 let camera, scene, renderer, controls, splats, splatRoot, hitMarker;
 ColorManagement.workingColorSpace = SRGBColorSpace;
@@ -22,6 +23,20 @@ let pointerDownX = 0;
 let pointerDownY = 0;
 
 const sources = {
+  splatLab: {
+    name: "Splat Lab (SPZ v4)",
+    url: "three/examples/models/spz/splat_lab.v4.spz",
+    loader: SPZLoader,
+    cameraPosition: new Vector3(0, 0.35, 1),
+    rotation: new Euler(-Math.PI * 0.09, 0, Math.PI),
+    credit: {
+      author: "Felix Herbst",
+      authorUrl: "https://superspl.at/user/hybridherbst",
+      source: "https://superspl.at/scene/a91eee9d",
+      license: "CC Attribution",
+      licenseUrl: "http://creativecommons.org/licenses/by/4.0/",
+    },
+  },
   millipede: {
     name: "Millipede (SPLAT)",
     url: "three/examples/models/splat/millipede.splat",
@@ -88,6 +103,10 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setAnimationLoop(animate);
   renderer.inspector = new Inspector();
+
+  const loadingScreen = new LoadingScreen(renderer);
+  loadingScreen.show();
+
   document.body.appendChild(renderer.domElement);
 
   await renderer.init();
@@ -215,8 +234,7 @@ function disposeCurrentSplats() {
   if (splatRoot === undefined) return;
 
   scene.remove(splatRoot);
-  splats.geometry.dispose();
-  splats.material.dispose();
+  splats.dispose();
   splats = undefined;
   splatRoot = undefined;
 }

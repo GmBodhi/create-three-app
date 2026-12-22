@@ -172,6 +172,7 @@ function init() {
     strength: sculptor.getStrength(),
     detail: sculptor.getDetail(),
     negative: sculptor.getNegative(),
+    mirrorAxis: sculptor.mirrorAxis,
     wireframe: false,
     export: exportGLTF,
   };
@@ -221,6 +222,12 @@ function init() {
     .add(params, "negative")
     .onChange(function (value) {
       sculptor.setNegative(value);
+    });
+
+  gui
+    .add(params, "mirrorAxis", ["none", "x", "y", "z"])
+    .onChange(function (value) {
+      sculptor.mirrorAxis = value;
     });
 
   gui.add(params, "wireframe").onChange(function (value) {

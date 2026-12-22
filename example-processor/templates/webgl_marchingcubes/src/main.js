@@ -90,20 +90,17 @@ function init() {
 
   // MARCHING CUBES
 
-  resolution = 28;
+  resolution = 48;
 
   effect = new MarchingCubes(
     resolution,
     materials[current_material],
-    true,
-    true,
+    false,
+    false,
     100000
   );
   effect.position.set(0, 0, 0);
   effect.scale.set(700, 700, 700);
-
-  effect.enableUvs = false;
-  effect.enableColors = false;
 
   scene.add(effect);
 
@@ -268,7 +265,7 @@ function setupGui() {
 
     speed: 1.0,
     numBlobs: 10,
-    resolution: 28,
+    resolution: 48,
     isolation: 80,
 
     floor: true,
@@ -307,20 +304,21 @@ function setupGui() {
 
 // this controls content of marching cubes voxel field
 
+const rainbow = [
+  new Color(0xff0000),
+  new Color(0xffbb00),
+  new Color(0xffff00),
+  new Color(0x00ff00),
+  new Color(0x0000ff),
+  new Color(0x9400bd),
+  new Color(0xc800eb),
+];
+
 function updateCubes(object, time, numblobs, floor, wallx, wallz) {
   object.reset();
 
   // fill the field with some metaballs
 
-  const rainbow = [
-    new Color(0xff0000),
-    new Color(0xffbb00),
-    new Color(0xffff00),
-    new Color(0x00ff00),
-    new Color(0x0000ff),
-    new Color(0x9400bd),
-    new Color(0xc800eb),
-  ];
   const subtract = 12;
   const strength = 1.2 / ((Math.sqrt(numblobs) - 1) / 4 + 1);
 

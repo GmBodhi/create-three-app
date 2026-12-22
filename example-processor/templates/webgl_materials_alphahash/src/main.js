@@ -18,15 +18,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { TAARenderPass } from "three/addons/postprocessing/TAARenderPass.js";
+import { SSAARenderPass } from "three/addons/postprocessing/SSAARenderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 let camera, scene, renderer, controls, stats, mesh, material;
 
-let composer, renderPass, taaRenderPass, outputPass;
-
-let needsUpdate = false;
+let composer;
 
 const amount = parseInt(window.location.search.slice(1)) || 3;
 const count = Math.pow(amount, 3);
@@ -36,8 +33,6 @@ const color = new Color();
 const params = {
   alpha: 0.5,
   alphaHash: true,
-  taa: true,
-  sampleLevel: 2,
 };
 
 init();
@@ -104,24 +99,17 @@ function init() {
 
   composer = new EffectComposer(renderer);
 
-  renderPass = new RenderPass(scene, camera);
-  renderPass.enabled = false;
+  const ssaaRenderPass = new SSAARenderPass(scene, camera);
+  ssaaRenderPass.sampleLevel = 3;
 
-  taaRenderPass = new TAARenderPass(scene, camera);
-
-  outputPass = new OutputPass();
-
-  composer.addPass(renderPass);
-  composer.addPass(taaRenderPass);
-  composer.addPass(outputPass);
+  composer.addPass(ssaaRenderPass);
+  composer.addPass(new OutputPass());
 
   //
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableZoom = false;
   controls.enablePan = false;
-
-  controls.addEventListener("change", () => (needsUpdate = true));
 
   //
 
@@ -130,23 +118,8 @@ function init() {
   gui.add(params, "alpha", 0, 1).onChange(onMaterialUpdate);
   gui.add(params, "alphaHash").onChange(onMaterialUpdate);
 
-  const taaFolder = gui.addFolder("Temporal Anti-Aliasing");
-
-  taaFolder
-    .add(params, "taa")
-    .name("enabled")
-    .onChange(() => {
-      renderPass.enabled = !params.taa;
-      taaRenderPass.enabled = params.taa;
-
-      sampleLevelCtrl.enable(params.taa);
-
-      needsUpdate = true;
-    });
-
-  const sampleLevelCtrl = taaFolder
-    .add(params, "sampleLevel", 0, 6, 1)
-    .onChange(() => (needsUpdate = true));
+  const ssaaFolder = gui.addFolder("SSAA");
+  ssaaFolder.add(ssaaRenderPass, "sampleLevel", 0, 4, 1);
 
   //
 
@@ -162,8 +135,6 @@ function onWindowResize() {
 
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
-
-  needsUpdate = true;
 }
 
 function onMaterialUpdate() {
@@ -173,25 +144,10 @@ function onMaterialUpdate() {
   material.depthWrite = params.alphaHash;
 
   material.needsUpdate = true;
-  needsUpdate = true;
 }
 
 function animate() {
-  render();
+  composer.render();
 
   stats.update();
-}
-
-function render() {
-  if (needsUpdate) {
-    taaRenderPass.accumulate = false;
-    taaRenderPass.sampleLevel = 0;
-
-    needsUpdate = false;
-  } else {
-    taaRenderPass.accumulate = true;
-    taaRenderPass.sampleLevel = params.sampleLevel;
-  }
-
-  composer.render();
 }

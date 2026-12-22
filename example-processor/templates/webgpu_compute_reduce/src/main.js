@@ -168,7 +168,6 @@ if (WebGPU.isAvailable() === false) {
 
 // Total number of elements and the dimensions of the display grid.
 const size = 262144;
-const vecSize = divRoundUp(size, 4);
 // Grid display is gridDim x gridDim
 const gridDim = Math.sqrt(size);
 let maxWorkgroupSize = 64;
@@ -354,7 +353,9 @@ const createReduce1Fn = (createReduce1FnProps) => {
     });
 
     inputBuffer.element(instanceIndex).assign(tSum);
-  })().compute(dispatchSize, [workgroupSize]);
+  })()
+    .compute(dispatchSize, [workgroupSize])
+    .setName("Reduction / Naive Accumulation");
 
   return fnDef;
 };
@@ -401,7 +402,9 @@ const createReduce2Fn = (createReduce2FnProps) => {
     If(invocationLocalIndex.equal(uint(0)), () => {
       inputBuffer.element(workgroupId.x).assign(tSum.element(uint(0)));
     });
-  })().compute(dispatchSize, [workgroupSize]);
+  })()
+    .compute(dispatchSize, [workgroupSize])
+    .setName("Reduction / Workgroup");
 
   return fnDef;
 };
@@ -511,7 +514,8 @@ const createReduce3Fn = (createReduce3FnProps) => {
   } = createReduce3FnProps;
 
   const fnDef = Fn(() => {
-    const inputSize = uint(inputBuffer.bufferCount);
+    // TODO: read the length in the shader once TSL supports WGSL's "arrayLength"
+    const inputSize = uint(inputBuffer.value.count);
     const rowOffset = workgroupId.x.mul(rowSize);
 
     // If the current rows elements exceed the bounds of the input
@@ -746,7 +750,9 @@ const createReduce4Fn = (props) => {
       );
       intermediateBuffer.element(workgroupId.x).assign(reducedWorkgroupSum);
     });
-  })().compute(numInvocations, [maxWorkgroupSize]);
+  })()
+    .compute(numInvocations, [maxWorkgroupSize])
+    .setName("Reduction / Vectorized Subgroup");
 
   return fnDef;
 };
@@ -793,11 +799,7 @@ async function init(leftSideDisplay = true) {
     array,
     4
   );
-  const inputVectorizedStorage = storage(
-    inputVec4BufferAttribute,
-    "uvec4",
-    vecSize
-  )
+  const inputVectorizedStorage = storage(inputVec4BufferAttribute, "uvec4")
     .setPBO(true)
     .setName(`CurrentVectorized_${leftSideDisplay ? "Left" : "Right"}`);
 
@@ -868,13 +870,14 @@ async function init(leftSideDisplay = true) {
   });
 
   // Re-initialize compute buffer
-  const computeResetBuffer = computeResetBufferFn().compute(size);
-  const computeResetWorkgroupSums = computeResetWorkgroupSumsFn().compute(256);
+  const computeResetBuffer = computeResetBufferFn()
+    .compute(size)
+    .setName("Reduction / Reset Buffer");
+  const computeResetWorkgroupSums = computeResetWorkgroupSumsFn()
+    .compute(256)
+    .setName("Reduction / Reset Workgroup Sums");
 
-  const renderer = new WebGPURenderer({
-    antialias: false,
-    trackTimestamp: true,
-  });
+  const renderer = new WebGPURenderer({ antialias: false });
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(window.innerWidth / 2, window.innerHeight);
 
@@ -900,7 +903,9 @@ async function init(leftSideDisplay = true) {
   const reduce0Calls = [];
 
   for (let i = size / 2; i >= 1; i /= 2) {
-    const reduce0 = computeReduce0Fn.compute(i, [maxWorkgroupSize]);
+    const reduce0 = computeReduce0Fn
+      .compute(i, [maxWorkgroupSize])
+      .setName("Reduction / Pairwise");
     reduce0Calls.push(reduce0);
   }
 
@@ -953,7 +958,9 @@ async function init(leftSideDisplay = true) {
       workPerThread: 4,
       rowSize: rowSize,
       vectorized: false,
-    }).compute(maxWorkgroupSize * numRows, [maxWorkgroupSize]),
+    })
+      .compute(maxWorkgroupSize * numRows, [maxWorkgroupSize])
+      .setName("Reduction / Reduce Workgroups"),
     createReduce3Fn({
       inputBuffer: workgroupSumsStorage,
       intermediateBuffer: inputStorage,
@@ -961,7 +968,9 @@ async function init(leftSideDisplay = true) {
       workPerThread: 4,
       rowSize: rowSize,
       vectorized: false,
-    }).compute(32, [32]),
+    })
+      .compute(32, [32])
+      .setName("Reduction / Reduce Workgroup Sums"),
   ];
 
   const reduce4Calls = [
@@ -979,13 +988,17 @@ async function init(leftSideDisplay = true) {
       workPerThread: 4,
       rowSize: rowSize,
       vectorized: false,
-    }).compute(32, [32]),
+    })
+      .compute(32, [32])
+      .setName("Reduction / Reduce Workgroup Sums"),
   ];
 
   const incorrectBaselineCalls = [
     createIncorrectBaselineFn({
       inputBuffer: inputStorage,
-    }).compute(size),
+    })
+      .compute(size)
+      .setName("Reduction / Baseline"),
   ];
 
   const calls = {
@@ -1126,6 +1139,8 @@ async function init(leftSideDisplay = true) {
 
   renderer.info.autoReset = false;
 
+  const computeTimer = new GPUTimer(renderer);
+
   const stepAnimation = async function () {
     const currentAlgorithm = effectController.algo;
     const state = effectController.state;
@@ -1141,6 +1156,8 @@ async function init(leftSideDisplay = true) {
 
       const cpuTime = 0;
 
+      computeTimer.begin();
+
       switch (currentAlgorithm) {
         case "Reduce 0 (N/2)": {
           let m = size / 2;
@@ -1151,7 +1168,6 @@ async function init(leftSideDisplay = true) {
             const reduce0 = reduce0Calls[i];
             // Do a reduction step
             renderer.compute(reduce0);
-            renderer.resolveTimestampsAsync(TimestampQuery.COMPUTE);
 
             m /= 2;
           }
@@ -1164,12 +1180,13 @@ async function init(leftSideDisplay = true) {
 
           for (let i = 0; i < currentAlgoCalls.length; i++) {
             renderer.compute(currentAlgoCalls[i]);
-            renderer.resolveTimestampsAsync(TimestampQuery.COMPUTE);
           }
 
           break;
         }
       }
+
+      const computeTime = await computeTimer.end();
 
       // DEBUG: const reductionResult = new Uint32Array( await renderer.getArrayBufferAsync( currentBuffer ) )[0];
 
@@ -1178,9 +1195,9 @@ async function init(leftSideDisplay = true) {
       if (effectController.algo.substring(0, 3) === "CPU") {
         passInfoString = `Ran in ${cpuTime}ms<br>`;
       } else {
-        passInfoString = `${
-          renderer.info.compute.frameCalls
-        } pass in ${renderer.info.compute.timestamp.toFixed(6)}ms<br>`;
+        const computeTimeText =
+          computeTime === null ? "N/A" : `${computeTime.delta.toFixed(6)}ms`;
+        passInfoString = `${renderer.info.compute.frameCalls} pass in ${computeTimeText}<br>`;
       }
 
       timestamps[
@@ -1191,7 +1208,6 @@ async function init(leftSideDisplay = true) {
     }
 
     renderer.render(scene, camera);
-    renderer.resolveTimestampsAsync(TimestampQuery.RENDER);
 
     // Validate next state
 

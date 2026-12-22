@@ -122,13 +122,11 @@ async function init() {
   // storage buffers
   const particlePositions = storage(
     new StorageInstancedBufferAttribute(nbParticles, 4),
-    "vec4",
-    nbParticles
+    "vec4"
   );
   const particleVelocities = storage(
     new StorageInstancedBufferAttribute(nbParticles, 4),
-    "vec4",
-    nbParticles
+    "vec4"
   );
 
   // init particles buffers
@@ -136,7 +134,9 @@ async function init() {
     Fn(() => {
       particlePositions.element(instanceIndex).xyz.assign(vec3(10000.0));
       particlePositions.element(instanceIndex).w.assign(vec3(-1.0)); // life is stored in w component; x<0 means dead
-    })().compute(nbParticles)
+    })()
+      .compute(nbParticles)
+      .setName("Linked Particles / Initialize")
   );
 
   // particles output
@@ -222,11 +222,7 @@ async function init() {
   linksMaterial.depthWrite = false;
   linksMaterial.depthTest = false;
   linksMaterial.blending = AdditiveBlending;
-  linksMaterial.opacityNode = storage(
-    linksColorsSBA,
-    "vec4",
-    linksColorsSBA.count
-  ).toAttribute().w;
+  linksMaterial.opacityNode = storage(linksColorsSBA, "vec4").toAttribute().w;
 
   const linksMesh = new Mesh(linksGeom, linksMaterial);
   linksMesh.frustumCulled = false;
@@ -287,12 +283,8 @@ async function init() {
       });
 
       // then we update the links correspondingly
-      const linksPositions = storage(
-        linksVerticesSBA,
-        "vec4",
-        linksVerticesSBA.count
-      );
-      const linksColors = storage(linksColorsSBA, "vec4", linksColorsSBA.count);
+      const linksPositions = storage(linksVerticesSBA, "vec4");
+      const linksColors = storage(linksColorsSBA, "vec4");
       const firstLinkIndex = instanceIndex.mul(8);
       const secondLinkIndex = firstLinkIndex.add(4);
 
@@ -340,7 +332,7 @@ async function init() {
     });
   })()
     .compute(nbParticles)
-    .setName("Update Particles");
+    .setName("Linked Particles / Update");
 
   spawnParticles = Fn(() => {
     const particleIndex = spawnIndex
@@ -374,7 +366,7 @@ async function init() {
     velocity.assign(rDir.mul(5.0));
   })()
     .compute(nbToSpawn.value)
-    .setName("Spawn Particles");
+    .setName("Linked Particles / Spawn");
 
   // background , an inverted icosahedron
   const backgroundGeom = new IcosahedronGeometry(100, 5).applyMatrix4(

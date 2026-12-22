@@ -36,10 +36,10 @@ const params = {
   samples: 16,
   radius: 0.4,
   resolutionScale: 0.5,
-  scale: 0.8, // GTAO
+  scale: 1.5, // GTAO
   thickness: 1, // GTAO
   temporalFiltering: true, // GTAO
-  intensity: 2, // SSAO
+  intensity: 3, // SSAO
   bias: 0.025, // SSAO
   blurEnabled: true, // SSAO
   blurSharpness: 2, // SSAO
@@ -95,8 +95,9 @@ async function init() {
 
   // pre-pass
 
-  const prePass = pass(scene, camera).toInspector("Normal", (inspectNode) =>
-    colorSpaceToWorking(inspectNode, SRGBColorSpace)
+  const prePass = pass(scene, camera, { type: UnsignedByteType }).toInspector(
+    "Normal",
+    (inspectNode) => colorSpaceToWorking(inspectNode, SRGBColorSpace)
   );
   prePass.name = "Pre-Pass";
   prePass.transparent = false;
@@ -119,10 +120,11 @@ async function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
-  // pre-pass - bandwidth optimization
+  // pre-pass - bandwidth optimization: 8-bit normals, 16-bit RG velocity
 
-  const normalTexture = prePass.getTexture("output");
-  normalTexture.type = UnsignedByteType;
+  const velocityTexture = prePass.getTexture("velocity");
+  velocityTexture.type = HalfFloatType;
+  velocityTexture.format = RGFormat;
 
   // scene pass
 
@@ -631,7 +633,7 @@ async function init() {
   gui.add(params, "radius", 0.1, 1).onChange(updateParameters);
 
   const gtaoControls = [
-    gui.add(params, "scale", 0.01, 1).onChange(updateParameters),
+    gui.add(params, "scale", 0.01, 2).onChange(updateParameters),
     gui.add(params, "thickness", 0.01, 2).onChange(updateParameters),
     gui
       .add(params, "temporalFiltering")

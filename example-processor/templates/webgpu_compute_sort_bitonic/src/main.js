@@ -264,15 +264,11 @@ async function initBitonicSort() {
   randomizeDataArray(array);
 
   const currentElementsBuffer = new StorageInstancedBufferAttribute(array, 1);
-  const currentElementsStorage = storage(currentElementsBuffer, "uint", size)
+  const currentElementsStorage = storage(currentElementsBuffer, "uint")
     .setPBO(true)
     .setName("Elements");
   const randomizedElementsBuffer = new StorageInstancedBufferAttribute(size, 1);
-  const randomizedElementsStorage = storage(
-    randomizedElementsBuffer,
-    "uint",
-    size
-  )
+  const randomizedElementsStorage = storage(randomizedElementsBuffer, "uint")
     .setPBO(true)
     .setName("RandomizedElements");
 
@@ -302,7 +298,7 @@ async function initBitonicSort() {
   setupDomElement(renderer);
   scene.background = new Color(0x313131);
 
-  const bitonicSortModule = new BitonicSort(renderer, currentElementsStorage, {
+  const bitonicSortModule = new BitonicSort(currentElementsStorage, {
     workgroupSize: 64,
   });
 
@@ -311,8 +307,12 @@ async function initBitonicSort() {
   );
 
   // Initialize each value in the elements buffer.
-  const computeInit = computeInitFn().compute(size);
-  const computeReset = computeResetBuffersFn().compute(size);
+  const computeInit = computeInitFn()
+    .compute(size)
+    .setName("Bitonic Sort / Initialize");
+  const computeReset = computeResetBuffersFn()
+    .compute(size)
+    .setName("Bitonic Sort / Reset Buffers");
 
   renderer.compute(computeInit);
 
@@ -364,7 +364,7 @@ async function initGlobalSwapOnly() {
 
   const infoArray = new Uint32Array([3, 2, 2]);
   const infoBuffer = new StorageInstancedBufferAttribute(infoArray, 1);
-  const infoStorage = storage(infoBuffer, "uint", infoBuffer.count)
+  const infoStorage = storage(infoBuffer, "uint")
     .setPBO(true)
     .setName("TheInfo");
 
@@ -372,18 +372,10 @@ async function initGlobalSwapOnly() {
     new Uint32Array(1).fill(2),
     1
   );
-  const nextBlockHeightStorage = storage(
-    nextBlockHeightBuffer,
-    "uint",
-    nextBlockHeightBuffer.count
-  )
+  const nextBlockHeightStorage = storage(nextBlockHeightBuffer, "uint")
     .setPBO(true)
     .setName("NextBlockHeight");
-  const nextBlockHeightRead = storage(
-    nextBlockHeightBuffer,
-    "uint",
-    nextBlockHeightBuffer.count
-  )
+  const nextBlockHeightRead = storage(nextBlockHeightBuffer, "uint")
     .setPBO(true)
     .setName("NextBlockHeight")
     .toReadOnly();
@@ -397,19 +389,13 @@ async function initGlobalSwapOnly() {
   randomizeDataArray(array);
 
   const currentElementsBuffer = new StorageInstancedBufferAttribute(array, 1);
-  const currentElementsStorage = storage(currentElementsBuffer, "uint", size)
+  const currentElementsStorage = storage(currentElementsBuffer, "uint")
     .setPBO(true)
     .setName("Elements");
   const tempBuffer = new StorageInstancedBufferAttribute(array, 1);
-  const tempStorage = storage(tempBuffer, "uint", size)
-    .setPBO(true)
-    .setName("Temp");
+  const tempStorage = storage(tempBuffer, "uint").setPBO(true).setName("Temp");
   const randomizedElementsBuffer = new StorageInstancedBufferAttribute(size, 1);
-  const randomizedElementsStorage = storage(
-    randomizedElementsBuffer,
-    "uint",
-    size
-  )
+  const randomizedElementsStorage = storage(randomizedElementsBuffer, "uint")
     .setPBO(true)
     .setName("RandomizedElements");
 
@@ -506,16 +492,28 @@ async function initGlobalSwapOnly() {
   });
 
   // Initialize each value in the elements buffer.
-  const computeInit = computeInitFn().compute(size);
+  const computeInit = computeInitFn()
+    .compute(size)
+    .setName("Bitonic Sort / Initialize");
   // Swap a pair of elements in the elements buffer.
-  const computeBitonicStep = computeBitonicStepFn().compute(size / 2);
+  const computeBitonicStep = computeBitonicStepFn()
+    .compute(size / 2)
+    .setName("Bitonic Sort / Compare and Swap");
   // Set the conditions for the next swap.
-  const computeSetAlgo = computeSetAlgoFn().compute(1);
+  const computeSetAlgo = computeSetAlgoFn()
+    .compute(1)
+    .setName("Bitonic Sort / Advance Step");
   // Align the current buffer with the temp buffer if the previous sort was executed in a global scope.
-  const computeAlignCurrent = computeAlignCurrentFn().compute(size);
+  const computeAlignCurrent = computeAlignCurrentFn()
+    .compute(size)
+    .setName("Bitonic Sort / Copy Buffer");
   // Reset the buffers and algorithm information after a full bitonic sort has been completed.
-  const computeResetBuffers = computeResetBuffersFn().compute(size);
-  const computeResetAlgo = computeResetAlgoFn().compute(1);
+  const computeResetBuffers = computeResetBuffersFn()
+    .compute(size)
+    .setName("Bitonic Sort / Reset Buffers");
+  const computeResetAlgo = computeResetAlgoFn()
+    .compute(1)
+    .setName("Bitonic Sort / Reset Step");
 
   scene.add(
     createDisplayMesh(currentElementsStorage, infoStorage, nextBlockHeightRead)

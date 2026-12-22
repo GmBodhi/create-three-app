@@ -28,6 +28,7 @@ function init() {
   camera.position.z = 2.5;
 
   scene = new Scene();
+  scene.background = new Color(0x000000);
 
   const geometry = new BoxGeometry();
   const material1 = new MeshBasicMaterial({ color: 0xffffff, wireframe: true });
@@ -70,6 +71,9 @@ function init() {
   const scenePassVelocity = scenePass
     .getTextureNode("velocity")
     .toInspector("Velocity");
+
+  const velocityTexture = scenePass.getTexture("velocity");
+  velocityTexture.format = RGFormat;
 
   const traaNode = traa(
     scenePassColor,

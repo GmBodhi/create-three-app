@@ -1,0 +1,64 @@
+<html>
+  <head>
+    <title>three.js webgpu - compute prefix sum</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+    />
+    <meta property="og:title" content="three.js webgpu - compute prefix sum" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://threejs.org/examples/webgpu_compute_prefix_sum.html"
+    />
+    <meta
+      property="og:image"
+      content="https://threejs.org/examples/screenshots/webgpu_compute_prefix_sum.jpg"
+    />
+    <link type="text/css" rel="stylesheet" href="example.css" />
+  </head>
+  <body style="overflow: hidden">
+    <div id="info">
+      <a
+        href="https://threejs.org/"
+        target="_blank"
+        rel="noopener"
+        class="logo-link"
+      ></a>
+
+      <div class="title-wrapper">
+        <a href="https://threejs.org/" target="_blank" rel="noopener"
+          >three.js</a
+        ><span>Compute Prefix Sum</span>
+      </div>
+
+      <small>
+        An exclusive prefix sum over a buffer of data that only contains
+        unsigned values of 1.<br />
+        Reference implementations are translated from the WGSL code present in
+        <a
+          href="https://github.com/b0nes164/GPUPrefixSums/blob/main/GPUPrefixSumsWebGPUapis/SharedShaders/rts.wgsl"
+          target="_blank"
+          rel="noopener"
+          ><i>GPUPrefixSums</i></a
+        >
+        by
+        <a href="https://github.com/b0nes164" target="_blank" rel="noopener"
+          >b0nes164</a
+        >.
+      </small>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../build/three.webgpu.js",
+          "three/webgpu": "../build/three.webgpu.js",
+          "three/tsl": "../build/three.tsl.js",
+          "three/addons/": "./jsm/"
+        }
+      }
+    </script>
+  </body>
+</html>

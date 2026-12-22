@@ -25,27 +25,10 @@ import { Inspector } from "three/addons/inspector/Inspector.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 import { TeapotGeometry } from "three/addons/geometries/TeapotGeometry.js";
+import { haltonSequence } from "three/addons/math/Halton.js";
 
-// Halton sequence for temporal offset - matches TRAA's 32-sample Halton jitter
-// This creates optimal low-discrepancy distribution that accumulates well with TRAA
-function halton(index, base) {
-  let result = 0;
-  let f = 1;
-
-  while (index > 0) {
-    f /= base;
-    result += f * (index % base);
-    index = Math.floor(index / base);
-  }
-
-  return result;
-}
-
-// Generate 32 Halton offsets (base 2, 3) - same length as TRAA
-const _haltonOffsets = Array.from({ length: 32 }, (_, i) => [
-  halton(i + 1, 2),
-  halton(i + 1, 3),
-]);
+// Halton(2, 3) offsets, the same 32 as TRAA's jitter
+const _haltonOffsets = haltonSequence(2, 3, 32);
 
 let renderer, scene, camera;
 let volumetricMesh, teapot, pointLight, spotLight;
@@ -106,6 +89,7 @@ function init() {
   document.body.appendChild(renderer.domElement);
 
   scene = new Scene();
+  scene.background = new Color(0x000000);
 
   camera = new PerspectiveCamera(
     60,
@@ -127,8 +111,6 @@ function init() {
 
   const volumetricMaterial = new VolumeNodeMaterial();
   volumetricMaterial.steps = 12;
-  volumetricMaterial.transparent = true;
-  volumetricMaterial.blending = AdditiveBlending;
 
   // Temporal dithering using Interleaved Gradient Noise (IGN) + Halton sequence
   temporalOffset = uniform(0);
@@ -239,6 +221,9 @@ function init() {
   const scenePassVelocity = scenePass
     .getTextureNode("velocity")
     .toInspector("Velocity");
+
+  const velocityTexture = scenePass.getTexture("velocity");
+  velocityTexture.format = RGFormat;
 
   // TRAA with scene pass depth/velocity (includes volumetric)
 

@@ -12,7 +12,7 @@ import {
   unpackRGBToNormal,
   sample,
   screenUV,
-  builtinGIContext,
+  builtinIndirectDiffuseContext,
 } from "three/tsl";
 import { vxgi } from "three/addons/lighting/vxgi/VXGINode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
@@ -64,14 +64,14 @@ async function init() {
 
   renderPipeline = new RenderPipeline(renderer);
 
-  const prePass = pass(scene, camera);
+  const prePass = pass(scene, camera, { type: UnsignedByteType });
   prePass.name = "Pre-Pass";
   prePass.transparent = false;
 
   prePass.setMRT(
     mrt({
-      output: packNormalToRGB(normalView),
-      velocity: velocity,
+      output: packNormalToRGB(normalView), // 8-bit normals
+      velocity: velocity, // 16-bit velocity
     })
   );
 
@@ -86,10 +86,9 @@ async function init() {
     .getTextureNode("velocity")
     .toInspector("Velocity");
 
-  // pre-pass - bandwidth optimization
-
-  const normalTexture = prePass.getTexture("output");
-  normalTexture.type = UnsignedByteType;
+  const velocityTexture = prePass.getTexture("velocity");
+  velocityTexture.type = HalfFloatType;
+  velocityTexture.format = RGFormat;
 
   // gi
 
@@ -98,12 +97,11 @@ async function init() {
   const ao = giPass.getAONode().toInspector("VXGI.AO");
   const gi = giPass.getGINode().toInspector("VXGI.GI");
 
-  // scene pass: AO and indirect irradiance are injected into the materials' lighting
+  // scene pass: indirect irradiance is injected into the materials' lighting. Coverage is the complement of AO.
 
   const scenePass = pass(scene, camera).toInspector("Color");
-  const giContext = builtinGIContext(
-    ao.sample(screenUV).r,
-    gi.sample(screenUV).rgb
+  const giContext = builtinIndirectDiffuseContext(
+    vec4(gi.sample(screenUV).rgb, ao.sample(screenUV).r.oneMinus())
   );
   scenePass.contextNode = giContext;
 

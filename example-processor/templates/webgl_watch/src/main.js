@@ -28,10 +28,10 @@ import {
 import { GUI } from "three/addons/libs/lil-gui.module.min.js";
 
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { TAARenderPass } from "three/addons/postprocessing/TAARenderPass.js";
+import { SSAARenderPass } from "three/addons/postprocessing/SSAARenderPass.js";
 
 let camera, scene, renderer;
-let gui, dirLight, pointLight, controls, bloomPass, taaPass;
+let gui, dirLight, pointLight, controls, bloomPass, ssaaPass;
 let ready = false;
 
 const meshes = {};
@@ -75,8 +75,8 @@ function init() {
   renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
 
-  taaPass = new TAARenderPass(scene, camera);
-  taaPass.sampleLevel = 2;
+  ssaaPass = new SSAARenderPass(scene, camera);
+  ssaaPass.sampleLevel = 2;
 
   bloomPass = new UnrealBloomPass(
     new Vector2(window.innerWidth, window.innerHeight),
@@ -206,7 +206,7 @@ function moveCamera() {
 
 function postProcess(b) {
   if (b) {
-    renderer.setEffects([taaPass, bloomPass]);
+    renderer.setEffects([ssaaPass, bloomPass]);
   } else {
     renderer.setEffects(null);
   }

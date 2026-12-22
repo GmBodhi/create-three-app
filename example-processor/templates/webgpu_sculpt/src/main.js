@@ -169,6 +169,7 @@ function init() {
     strength: sculptor.getStrength(),
     detail: sculptor.getDetail(),
     negative: sculptor.getNegative(),
+    mirrorAxis: sculptor.mirrorAxis,
   };
   const actions = { export: exportGLTF };
   const gui = renderer.inspector.createParameters("Sculptor");
@@ -204,6 +205,12 @@ function init() {
   gui.add(params, "detail", 0, 1).onChange(function (value) {
     sculptor.setDetail(value);
   });
+
+  gui
+    .add(params, "mirrorAxis", ["none", "x", "y", "z"])
+    .onChange(function (value) {
+      sculptor.mirrorAxis = value;
+    });
 
   gui.add(mesh.material, "wireframe").onChange(function () {
     mesh.material.needsUpdate = true;

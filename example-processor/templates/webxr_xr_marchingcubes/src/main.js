@@ -1,6 +1,7 @@
 import "./style.css"; // For webpack support
 
 import {
+  Vector3,
   Scene,
   Color,
   PerspectiveCamera,
@@ -13,7 +14,6 @@ import {
   Group,
   CubeTextureLoader,
   MeshStandardMaterial,
-  Vector3,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { MarchingCubes } from "three/addons/objects/MarchingCubes.js";
@@ -26,6 +26,9 @@ let controller1, controller2;
 let controls, blob;
 
 let points = [];
+let needsUpdate = true;
+
+const _position = new Vector3();
 
 init();
 initBlob();
@@ -83,12 +86,14 @@ function init() {
   controller1.addEventListener("selectstart", onSelectStart);
   controller1.addEventListener("selectend", onSelectEnd);
   controller1.userData.id = 0;
+  controller1.userData.isSelecting = false;
   scene.add(controller1);
 
   controller2 = renderer.xr.getController(1);
   controller2.addEventListener("selectstart", onSelectStart);
   controller2.addEventListener("selectend", onSelectEnd);
   controller2.userData.id = 1;
+  controller2.userData.isSelecting = false;
   scene.add(controller2);
 
   //
@@ -129,7 +134,7 @@ function initBlob() {
     transparent: true,
   });
 
-  blob = new MarchingCubes(64, material, false, false, 500000);
+  blob = new MarchingCubes(96, material, false, false, 500000);
   blob.position.y = 1;
   scene.add(blob);
 
@@ -165,17 +170,23 @@ function handleController(controller) {
     const id = controller.userData.id;
     const matrix = pivot.matrixWorld;
 
-    points[id].position.setFromMatrixPosition(matrix);
-    transformPoint(points[id].position);
+    _position.setFromMatrixPosition(matrix);
+    transformPoint(_position);
+
+    if (!points[id].position.equals(_position)) {
+      points[id].position.copy(_position);
+      needsUpdate = true;
+    }
 
     if (controller.userData.isSelecting) {
       const strength = points[id].strength / 2;
 
-      const vector = new Vector3().setFromMatrixPosition(matrix);
-
-      transformPoint(vector);
-
-      points.push({ position: vector, strength: strength, subtract: 10 });
+      points.push({
+        position: _position.clone(),
+        strength: strength,
+        subtract: 10,
+      });
+      needsUpdate = true;
     }
   }
 }
@@ -203,7 +214,10 @@ function animate() {
   handleController(controller1);
   handleController(controller2);
 
-  updateBlob();
+  if (needsUpdate) {
+    updateBlob();
+    needsUpdate = false;
+  }
 
   renderer.render(scene, camera);
 }
