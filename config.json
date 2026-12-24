@@ -4865,6 +4865,16 @@
         "/src"
       ]
     },
+    "webgpu_parallax_occlusion_mapping": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
     "webgpu_parallax_uv": {
       "files": {
         "index.html": "src",
