@@ -4905,6 +4905,16 @@
         "/src"
       ]
     },
+    "webgpu_particles_volumetric": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
     "webgpu_performance": {
       "files": {
         "index.html": "src",
@@ -5599,6 +5609,16 @@
       ]
     },
     "webgpu_test_memory": {
+      "files": {
+        "index.html": "src",
+        "main.js": "src",
+        "style.css": "src"
+      },
+      "dirs": [
+        "/src"
+      ]
+    },
+    "webgpu_test_particles_volumetric": {
       "files": {
         "index.html": "src",
         "main.js": "src",
