@@ -58,7 +58,7 @@ let timeNextSpawn = time + objectTimePeriod;
 const maxNumObjects = 30;
 
 Ammo().then(function (AmmoLib) {
-  Ammo = AmmoLib;
+  Ammo = AmmoLib; // eslint-disable-line no-global-assign
 
   init();
 });

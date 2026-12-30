@@ -148,7 +148,7 @@
 
     <div class="view">
       <script>
-        parent = document.scripts[document.scripts.length - 1].parentNode;
+        parent = document.scripts[document.scripts.length - 1].parentNode; // eslint-disable-line no-global-assign
 
         parent.displacement = function (x, y, z, t, target) {
           return target.set(Math.sin(x - t), 0, 0);
@@ -270,7 +270,7 @@
 
     <div class="view">
       <script>
-        parent = document.scripts[document.scripts.length - 1].parentNode;
+        parent = document.scripts[document.scripts.length - 1].parentNode; // eslint-disable-line no-global-assign
 
         parent.displacement = function (x, y, z, t, target) {
           if (x * x + y * y < 0.01) {
@@ -298,7 +298,7 @@
 
     <div class="view">
       <script>
-        parent = document.scripts[document.scripts.length - 1].parentNode;
+        parent = document.scripts[document.scripts.length - 1].parentNode; // eslint-disable-line no-global-assign
 
         parent.displacement = function (x, y, z, t, target) {
           if (x * x + y * y < 0.01) {
@@ -429,7 +429,7 @@
 
     <div class="view">
       <script>
-        parent = document.scripts[document.scripts.length - 1].parentNode;
+        parent = document.scripts[document.scripts.length - 1].parentNode; // eslint-disable-line no-global-assign
 
         parent.displacement = function (x, y, z, t, target) {
           if (x * x + y * y + z * z < 0.01) {
@@ -458,7 +458,7 @@
 
     <div class="view">
       <script>
-        parent = document.scripts[document.scripts.length - 1].parentNode;
+        parent = document.scripts[document.scripts.length - 1].parentNode; // eslint-disable-line no-global-assign
 
         parent.displacement = function (x, y, z, t, target) {
           if (x * x + y * y + z * z < 0.01) {

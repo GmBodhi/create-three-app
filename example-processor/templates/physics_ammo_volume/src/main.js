@@ -50,7 +50,7 @@ let transformAux1;
 let softBodyHelpers;
 
 Ammo().then(function (AmmoLib) {
-  Ammo = AmmoLib;
+  Ammo = AmmoLib; // eslint-disable-line no-global-assign
 
   init();
 });

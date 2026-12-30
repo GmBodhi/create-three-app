@@ -48,7 +48,7 @@ class ShaderToyNode extends Node {
     this.mainImage = mainImage;
   }
 
-  setup(builder) {
+  setup(/*builder*/) {
     if (this.mainImage === null) {
       throw new Error("ShaderToyNode: .parse() must be called first.");
     }

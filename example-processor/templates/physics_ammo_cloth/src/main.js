@@ -44,7 +44,7 @@ let transformAux1;
 let armMovement = 0;
 
 Ammo().then(function (AmmoLib) {
-  Ammo = AmmoLib;
+  Ammo = AmmoLib; // eslint-disable-line no-global-assign
 
   init();
 });

@@ -72,7 +72,7 @@ const impactNormal = new Vector3();
 // - Main code -
 
 Ammo().then(function (AmmoLib) {
-  Ammo = AmmoLib;
+  Ammo = AmmoLib; // eslint-disable-line no-global-assign
 
   init();
 });

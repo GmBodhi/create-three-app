@@ -18,6 +18,7 @@ import { InteractionManager } from "three/addons/interaction/InteractionManager.
 
 if (!("requestPaint" in HTMLCanvasElement.prototype)) {
   installHtmlInCanvasPolyfill();
+  const info = document.getElementById("info");
   info.innerHTML +=
     '<br><a href="https://github.com/WICG/html-in-canvas" target="_blank">HTML-in-Canvas API</a> not available. Using <a href="https://github.com/repalash/three-html-render" target="_blank">polyfill</a>.';
 }
